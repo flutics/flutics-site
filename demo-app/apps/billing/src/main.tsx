@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { App, Button, Descriptions, Space, Table, Tag, Typography } from 'antd';
-import { useAction, useQuery, toast } from '@meadow/sdk';
+import { useAction, useQuery, toast } from '@flutics/sdk';
 
 const money = (n: number | null | undefined) =>
   n == null ? '—' : Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });

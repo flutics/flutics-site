@@ -21,7 +21,7 @@ export function ExternalShell({ me }: { me: Me }) {
   }, []);
 
   const fetchToken = useCallback(async () => {
-    const t = await post(`/workspaces/${wsSlug}/apps/${app.slug}/token`);
+    const t = await post(`/w/${wsSlug}/apps/${app.slug}/token`);
     return t;
   }, [wsSlug, app]);
 
@@ -31,19 +31,19 @@ export function ExternalShell({ me }: { me: Me }) {
     const onMsg = async (ev: MessageEvent) => {
       if (ev.source !== frame.current?.contentWindow || ev.origin !== contentOrigin.current) return;
       const m = ev.data;
-      if (m?.type === 'meadow:ready') {
+      if (m?.type === 'flutics:ready') {
         const t = await fetchToken();
         send({
-          type: 'meadow:init', token: t.token, expires_at: t.expires_at, theme: 'light',
+          type: 'flutics:init', token: t.token, expires_at: t.expires_at, theme: 'light',
           user: { id: me.user.id, name: me.user.name, email: me.user.email },
           workspace: { slug: wsSlug, name: me.workspaces.find((w) => w.slug === wsSlug)?.name || wsSlug },
         });
       }
-      if (m?.type === 'meadow:token-request') {
+      if (m?.type === 'flutics:token-request') {
         const t = await fetchToken();
-        send({ type: 'meadow:token', token: t.token, expires_at: t.expires_at });
+        send({ type: 'flutics:token', token: t.token, expires_at: t.expires_at });
       }
-      if (m?.type === 'meadow:file-save' || m?.type === 'meadow:file-open') {
+      if (m?.type === 'flutics:file-save' || m?.type === 'flutics:file-open') {
         handleAppFileMessage(m, window.location.origin);
       }
     };
@@ -53,7 +53,8 @@ export function ExternalShell({ me }: { me: Me }) {
 
   const ws = me.workspaces.find((w) => w.slug === wsSlug);
   if (!app) return <div className="mk" />;
-  const contentBase = (app.content_url || `${me.content_url}/apps/${app.slug}/`).replace(/\/?$/, '/');
+  if (!app.content_url) return <div className="mk" />;
+  const contentBase = app.content_url.replace(/\/?$/, '/');
   const src = `${contentBase}?v=${encodeURIComponent(app.version)}`;
   return (
     <div className="mk ext-shell" data-theme="light">

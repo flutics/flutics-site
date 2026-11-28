@@ -29,7 +29,7 @@
 }
 .flutics-demo-banner button:hover { background: #12563f; }
 .flutics-demo-banner button:disabled { opacity: 0.6; cursor: default; }
-.flutics-demo-boot, .flutics-demo-boot-err {
+.flutics-demo-boot-err {
   font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
   padding: 80px 32px;
   color: #102d2c;

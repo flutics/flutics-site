@@ -3,5 +3,5 @@ set -e
 npx --no-install tsc --noEmit
 npm test
 if [ -f demo-app/tsconfig.json ]; then
-	npm --prefix demo-app exec --no -- tsc --noEmit
+	[ ! -d demo-app/node_modules ] || (cd demo-app && npx --no-install tsc --noEmit)
 fi

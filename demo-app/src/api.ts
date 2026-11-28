@@ -60,7 +60,7 @@ function meRecord() {
   return {
     user: { id: USER.id, name: USER.name, email: USER.email, kind: USER.kind },
     workspaces: [ws],
-    prefs: { theme: localStorage.getItem('meadow-theme') || 'light', default_workspace: WS_SLUG },
+    prefs: { theme: localStorage.getItem('flutics-theme') || 'light', default_workspace: WS_SLUG },
     can_create_workspace: false,
     instance_admin: false,
     content_url: origin(),
@@ -162,7 +162,7 @@ async function route(method: string, clean: string, full: string, body: any): Pr
     });
   }
 
-  const ws = clean.match(/^\/workspaces\/([^/]+)(.*)$/);
+  const ws = clean.match(/^\/(?:workspaces|w)\/([^/]+)(.*)$/);
   if (ws) {
     const slug = decodeURIComponent(ws[1]);
     const tail = ws[2] || '';

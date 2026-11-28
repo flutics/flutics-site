@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { App, Avatar, Button, DatePicker, Drawer, Flex, Form, Input, InputNumber, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useAction, useQuery, useUser, toast } from '@meadow/sdk';
+import { useAction, useQuery, useUser, toast } from '@flutics/sdk';
 
 type Deal = {
   id: string;

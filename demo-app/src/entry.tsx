@@ -51,7 +51,7 @@ function Banner({ onReset }: { onReset: () => Promise<void> }) {
 }
 
 function DemoRoot({ me, reloadMe }: { me: Me; reloadMe: () => Promise<void> }) {
-  const [mode, setMode] = useState<'light' | 'dark'>(resolveTheme(localStorage.getItem('meadow-theme') || 'light'));
+  const [mode, setMode] = useState<'light' | 'dark'>(resolveTheme(localStorage.getItem('flutics-theme') || 'light'));
   const onTheme = useCallback((value: 'light' | 'dark') => setMode(value), []);
   useEffect(() => {
     document.body.classList.toggle('dark', mode === 'dark');
@@ -120,8 +120,10 @@ function Boot() {
   }
   if (!me) {
     return (
-      <div className="flutics-demo-boot">
-        Starting Flutics…
+      <div className="boot" role="status">
+        <span className="boot-spin" aria-hidden="true" />
+        <h1>Loading the demo…</h1>
+        <p>Almost ready.</p>
       </div>
     );
   }

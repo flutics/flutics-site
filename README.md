@@ -48,7 +48,7 @@ Other hosts, not part of this repo: `docs.flutics.com` (documentation), `login.f
 
 ## Demo
 
-The demo at [flutics.com/demo](https://flutics.com/demo) is the real Flutics 1.8.9 workspace shell and app toolchain, with the Go `/api/v1` backend emulated in the browser by PGlite (Postgres in WASM, IndexedDB). It boots into the Alder Light Co. workspace (fictional, en-US, USD) with three apps: Sales CRM (the real product app), Inventory, and Billing.
+The demo at [flutics.com/demo](https://flutics.com/demo) is the real Flutics 0.9.0 workspace shell and app toolchain, with the Go `/api/v1` backend emulated in the browser by PGlite (Postgres in WASM, IndexedDB). It boots into the Alder Light Co. workspace (fictional, en-US, USD) with three apps: Sales CRM (the real product app), Inventory, and Billing.
 
 ```bash
 npm run dev:demo     # http://127.0.0.1:5174
@@ -63,4 +63,4 @@ It is not a hosted Flutics server: there is no real session cookie, SSO, RLS enf
 
 ## Copy rules
 
-English (en-US) throughout. No prices, testimonials, or customer logos. Say “BI”, not analytics. No email addresses in marketing copy. Fictional demo data only.
+English (en-US) throughout. Write for non-technical users: Flutics is the company’s digital hub; keep implementation detail to the IT section. No prices, testimonials, or customer logos. Say “BI”, not analytics. No email addresses in marketing copy. Fictional demo data only.

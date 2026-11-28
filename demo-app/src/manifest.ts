@@ -15,7 +15,7 @@ export type Manifest = {
   raw: string;
 };
 
-const files = import.meta.glob('../apps/*/meadow.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const files = import.meta.glob('../apps/*/flutics.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 export function loadManifests(): Manifest[] {
   return APPS.map((meta) => {
