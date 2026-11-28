@@ -138,11 +138,11 @@ export function LandingPage() {
             <dl>
               <div>
                 <dt>Ask</dt>
-                <dd>“Which items are short for open orders?” The assistant reads the same records your apps show.</dd>
+                <dd>“Which items are short for orders?” The assistant reads the same records your apps show.</dd>
               </div>
               <div>
                 <dt>Act</dt>
-                <dd>Have it draft a quote or prepare an update, using the actions your apps already offer.</dd>
+                <dd>Have it add a deal or receive a purchase order, using the actions your apps already offer.</dd>
               </div>
               <div>
                 <dt>Stay in control</dt>
