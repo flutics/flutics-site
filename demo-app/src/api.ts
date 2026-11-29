@@ -58,7 +58,7 @@ function TEAM_COUNT() {
 function meRecord() {
   const ws = workspace();
   return {
-    user: { id: USER.id, name: USER.name, email: USER.email, kind: USER.kind },
+    user: { id: USER.id, name: USER.name, email: USER.email, kind: USER.kind, source: 'local' },
     workspaces: [ws],
     prefs: { theme: localStorage.getItem('flutics-theme') || 'light', default_workspace: WS_SLUG },
     can_create_workspace: false,
@@ -141,7 +141,7 @@ async function route(method: string, clean: string, full: string, body: any): Pr
   // Account settings: the demo has no tokens, OAuth grants or data connections.
   if (method === 'GET' && ['/me/tokens', '/me/oauth/grants', '/me/snowflake/connections'].includes(clean)) return [];
   if (method === 'GET' && clean === '/permissions') return { all: PERMS };
-  if ((method === 'PATCH' && clean === '/me') || (method === 'POST' && clean === '/me/tokens')) {
+  if ((method === 'PATCH' && clean === '/me') || (method === 'POST' && (clean === '/me/tokens' || clean === '/me/password'))) {
     throw Object.assign(new Error('This change isn’t available in the demo'), { status: 403 });
   }
   if (method === 'GET' && clean === '/public/branding') return meRecord().branding;

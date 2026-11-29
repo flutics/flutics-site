@@ -7,7 +7,7 @@ const money = (n: number | null | undefined) =>
 const sitColor: Record<string, string> = { ok: 'green', below_min: 'gold', short: 'red', out: 'red' };
 const sitLabel: Record<string, string> = { ok: 'OK', below_min: 'Below minimum', short: 'Short for orders', out: 'Out of stock' };
 const poColor: Record<string, string> = { draft: 'default', approved: 'blue', sent: 'gold', received: 'green', cancelled: 'red' };
-// Columns hidden on phones; their key facts move under the first column.
+// Columns hidden on phones; the key facts move under the first column.
 const wide = ['md' as const];
 const useNarrow = () => !Grid.useBreakpoint().md;
 const situation = (r: any) => <Tag color={sitColor[r.situation]}>{sitLabel[r.situation] || r.situation}</Tag>;

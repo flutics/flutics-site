@@ -15,6 +15,8 @@ After clone, enable local checks: `git config core.hooksPath .githooks` (runs Ty
 
 ## Local preview
 
+`npm test` needs Node 22.18 or newer.
+
 ```bash
 npm install
 npm run dev          # marketing, http://127.0.0.1:5173
@@ -53,7 +55,8 @@ The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys wit
 1. In Cloudflare, onboard `flutics.com` as a sending domain, and make the recipient reachable: on the free plan Email Sending only delivers to verified destination addresses; any recipient needs Workers Paid.
 2. Create an API token that may send email.
 3. In the Pages project, set `CLOUDFLARE_ACCOUNT_ID` and the secret `EMAIL_API_TOKEN`. Optional: `CONTACT_TO` (default `hello@flutics.com`) and `CONTACT_FROM` (default `website@flutics.com`).
-4. Redeploy and send a test message.
+4. Add a Cloudflare rate limiting rule for `/api/contact`; the form only has a hidden-field spam trap.
+5. Redeploy and send a test message.
 
 ## Demo
 

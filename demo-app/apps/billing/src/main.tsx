@@ -11,7 +11,7 @@ const dDate = (v: string | null) => {
   return y && m && d ? `${m}/${d}/${y}` : s;
 };
 const stColor: Record<string, string> = { open: 'gold', paid: 'green', draft: 'default', void: 'red' };
-// Columns hidden on phones; their key facts move under the first column.
+// Columns hidden on phones; the key facts move under the first column.
 const wide = ['md' as const];
 const status = (s: string) => <Tag color={stColor[s]}>{s}</Tag>;
 
@@ -64,7 +64,7 @@ export default function BillingApp() {
           pagination={false}
           columns={[
             { title: '#', dataIndex: 'seq', width: 48, responsive: wide },
-            { title: 'Due', render: (_, r) => (<><div>{dDate(r.due_date)}</div>{narrow && <div style={{ marginTop: 4 }}>{status(r.status)}</div>}</>) },
+            { title: 'Due', render: (_, r) => (<><div>{dDate(r.due_date)}</div>{narrow && <div style={{ marginTop: 4 }}>{status(r.status)}</div>}{narrow && r.reference && <Typography.Text type="secondary">{r.reference}</Typography.Text>}</>) },
             { title: 'Amount', render: (_, r) => money(r.amount), align: 'right' },
             { title: 'Status', render: (_, r) => status(r.status), responsive: wide },
             { title: 'Reference', dataIndex: 'reference', render: (v) => v || '—', responsive: wide },

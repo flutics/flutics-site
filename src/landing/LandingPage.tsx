@@ -159,7 +159,7 @@ export function LandingPage() {
               <h2 id="apps-title">Sales, inventory and billing that work as a set.</h2>
               <p className="lead">
                 Everyone signs in once and finds their apps in one menu. Start with one app and add the others when you
-                need them. Pictures show the browser demo with a fictional company.
+                need them. Pictures show the browser demo, with a fictional company and only part of what the apps do.
               </p>
             </div>
             {APPS.map((app) => (
@@ -222,7 +222,7 @@ export function LandingPage() {
 }`}</code>
                 </pre>
               </div>
-              <div className="chips" aria-label="Example MCP tools">
+              <div className="chips" role="group" aria-label="Example MCP tools">
                 {['list_workspaces', 'list_apps', 'run_query', 'run_action', 'validate_manifest', 'publish_app'].map((t) => (
                   <span key={t} className="chip">
                     {t}
@@ -230,7 +230,7 @@ export function LandingPage() {
                 ))}
               </div>
               <p className="code-note">
-                Each organization has its own host and MCP endpoint, for example https://acme.flutics.com/mcp. Each query and action is exposed as a tool.
+                Each organization has its own host and MCP endpoint, for example https://acme.flutics.com/mcp. Your apps’ queries and actions also appear as their own tools.
               </p>
             </div>
           </div>

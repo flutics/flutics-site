@@ -31,8 +31,11 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     return reply(400, 'Expected JSON');
   }
   if (!body || typeof body !== 'object') return reply(400, 'Expected JSON');
-  // Honeypot: people never see this field.
-  if (body.website) return reply(200);
+  // Honeypot: people never see this field. The name is meaningless so autofill leaves it alone.
+  if (body.hp_check) {
+    console.warn('contact: dropped by honeypot');
+    return reply(200);
+  }
 
   const field = (key: keyof typeof LIMITS) => (typeof body[key] === 'string' ? (body[key] as string).trim() : '');
   const [name, email, company, topic, message] = (Object.keys(LIMITS) as (keyof typeof LIMITS)[]).map(field);
@@ -50,6 +53,7 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
       `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/email/sending/send`,
       {
         method: 'POST',
+        signal: AbortSignal.timeout(15_000),
         headers: { Authorization: `Bearer ${env.EMAIL_API_TOKEN}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from: env.CONTACT_FROM || 'website@flutics.com',

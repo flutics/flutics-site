@@ -7,17 +7,22 @@ type Status = 'idle' | 'sending' | 'sent' | 'failed';
 
 export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string) => void }) {
   const [status, setStatus] = useState<Status>('idle');
+  // What to fix, when the server rejects the input.
+  const [reason, setReason] = useState('');
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     setStatus('sending');
+    setReason('');
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
+        signal: AbortSignal.timeout(20_000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
+      if (res.status === 400) setReason((await res.json()).error);
       if (!res.ok) throw new Error();
       form.reset();
       setStatus('sent');
@@ -46,7 +51,7 @@ export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string
           </label>
           <label>
             Work email
-            <input name="email" type="email" autoComplete="email" maxLength={200} required />
+            <input name="email" type="email" autoComplete="email" maxLength={200} pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="An address like name@company.com" required />
           </label>
           <label>
             Company <span>(optional)</span>
@@ -65,7 +70,7 @@ export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string
             <textarea name="message" rows={4} maxLength={4000} required />
           </label>
           {/* Honeypot: hidden from people, filled by bots. */}
-          <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+          <input className="hp" name="hp_check" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           <div className="full">
             <button className="btn primary" type="submit" disabled={status === 'sending'}>
               {status === 'sending' ? 'Sending…' : 'Send message'}
@@ -75,7 +80,7 @@ export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string
               {status === 'sent' && 'Message sent. We’ll reply by email.'}
               {status === 'failed' && (
                 <>
-                  Your message wasn’t sent. Try again, or write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+                  Your message wasn’t sent. {reason ? `${reason}. Or write to` : 'Try again, or write to'} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
                 </>
               )}
             </p>

@@ -166,7 +166,7 @@ p { margin: 0; }
 .contact-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .contact-form label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
 .contact-form label span { font-weight: 400; color: var(--muted); }
-.contact-form :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #b9d0c8; border-radius: 10px; background: #fff; color: var(--ink); font-weight: 400; font-size: 16px; }
+.contact-form :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #6f8f86; border-radius: 10px; background: #fff; color: var(--ink); font-weight: 400; font-size: 16px; }
 .contact-form textarea { resize: vertical; }
 .contact-form .full { grid-column: 1 / -1; }
 .contact-form .hp { position: absolute; left: -9999px; width: 1px; }

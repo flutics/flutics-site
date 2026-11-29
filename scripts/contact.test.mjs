@@ -16,6 +16,7 @@ const post = (body, e = env, type = 'application/json') =>
 
 test('contact: rejects bad requests and never sends them', async (t) => {
   const send = t.mock.method(globalThis, 'fetch', async () => assert.fail('must not send'));
+  t.mock.method(console, 'warn', () => {});
   assert.equal((await onRequest({ env, request: new Request('https://x.test/api/contact') })).status, 405);
   assert.equal((await post(valid, env, 'text/plain')).status, 415);
   assert.equal((await post('null')).status, 400);
@@ -24,7 +25,7 @@ test('contact: rejects bad requests and never sends them', async (t) => {
   assert.equal((await post({ ...valid, message: ' ' })).status, 400);
   assert.equal((await post({ ...valid, name: 'x'.repeat(101) })).status, 400);
   assert.equal((await post({ ...valid, message: 'x'.repeat(11_000) })).status, 413);
-  assert.equal((await post({ ...valid, website: 'spam' })).status, 200);
+  assert.equal((await post({ ...valid, hp_check: 'spam' })).status, 200);
   assert.equal((await post(valid, {})).status, 503);
   assert.equal(send.mock.callCount(), 0);
 });
