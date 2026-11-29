@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { App, Avatar, Button, DatePicker, Drawer, Flex, Form, Input, InputNumber, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
+import { App, Avatar, Button, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useAction, useQuery, useUser, toast } from '@meadow/sdk';
+import { useAction, useQuery, useUser, toast } from '@flutics/sdk';
 
 type Deal = {
   id: string;
@@ -56,6 +56,8 @@ function Person({ name }: { name: string | null }) {
 export default function SalesCRM() {
   const { message } = App.useApp();
   const user = useUser();
+  // Phones: two columns, with the rest under the deal title, so nothing scrolls sideways.
+  const narrow = !Grid.useBreakpoint().md;
   const [stage, setStage] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -118,13 +120,30 @@ export default function SalesCRM() {
     }
   };
 
+  const wide = ['md' as const];
+  const stageOptions = [{ label: narrow ? 'All stages' : 'All', value: 'all' }, ...STAGES.slice(0, 4).map((s) => ({ label: cap(s), value: s }))];
+  const pickStage = (v: string) => {
+    setStage(v);
+    setPage(1);
+  };
+  const stageTag = (s: string) => <Tag color={STAGE_COLOR[s]} bordered={!STAGE_COLOR[s]}>{s}</Tag>;
   const columns = [
-    { title: 'Deal', dataIndex: 'title', render: (t: string) => <span style={{ fontWeight: 500 }}>{t}</span> },
-    { title: 'Company', dataIndex: 'company' },
-    { title: 'Stage', dataIndex: 'stage', render: (s: string) => <Tag color={STAGE_COLOR[s]} bordered={!STAGE_COLOR[s]}>{s}</Tag> },
+    {
+      title: 'Deal',
+      dataIndex: 'title',
+      render: (t: string, d: Deal) => (
+        <>
+          <div style={{ fontWeight: 500 }}>{t}</div>
+          {narrow && <Typography.Text type="secondary">{d.company}</Typography.Text>}
+          {narrow && <div style={{ marginTop: 4 }}>{stageTag(d.stage)}</div>}
+        </>
+      ),
+    },
+    { title: 'Company', dataIndex: 'company', responsive: wide },
+    { title: 'Stage', dataIndex: 'stage', render: stageTag, responsive: wide },
     { title: 'Amount', dataIndex: 'amount', align: 'right' as const, render: money },
-    { title: 'Owner', dataIndex: 'owner_name', render: (n: string | null) => <Person name={n} /> },
-    { title: 'Updated', dataIndex: 'updated_at', render: (t: string) => <Typography.Text type="secondary">{ago(t)}</Typography.Text> },
+    { title: 'Owner', dataIndex: 'owner_name', render: (n: string | null) => <Person name={n} />, responsive: wide },
+    { title: 'Updated', dataIndex: 'updated_at', render: (t: string) => <Typography.Text type="secondary">{ago(t)}</Typography.Text>, responsive: wide },
   ];
 
   return (
@@ -133,28 +152,26 @@ export default function SalesCRM() {
         <Typography.Title level={5} style={{ margin: 0, fontSize: 16 }}>
           Deals
         </Typography.Title>
-        <Space size={8} wrap>
+        <Flex gap={8} wrap style={narrow ? { width: '100%' } : undefined}>
           <Input.Search
             allowClear
             placeholder="Search deals"
-            style={{ width: 180 }}
+            style={{ width: narrow ? '100%' : 180 }}
             onSearch={(v) => {
               setSearch(v);
               setPage(1);
             }}
           />
-          <Segmented
-            value={stage}
-            onChange={(v) => {
-              setStage(String(v));
-              setPage(1);
-            }}
-            options={[{ label: 'All', value: 'all' }, ...STAGES.slice(0, 4).map((s) => ({ label: cap(s), value: s }))]}
-          />
+          {narrow ? (
+            // Five segments cut their labels off on a phone.
+            <Select aria-label="Stage filter" value={stage} onChange={pickStage} options={stageOptions} style={{ flex: 1 }} />
+          ) : (
+            <Segmented value={stage} onChange={(v) => pickStage(String(v))} options={stageOptions} />
+          )}
           <Button type="primary" icon={<PlusOutlined />} onClick={() => open('new')}>
             New deal
           </Button>
-        </Space>
+        </Flex>
       </Flex>
       <Table<Deal>
         rowKey="id"
@@ -179,7 +196,7 @@ export default function SalesCRM() {
       <Drawer
         title={editing === 'new' ? 'New deal' : 'Edit deal'}
         open={!!editing}
-        width={360}
+        width="min(360px, 100%)"
         onClose={() => setEditing(null)}
         destroyOnClose
         footer={

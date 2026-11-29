@@ -11,9 +11,23 @@ import { buildAppShellPath, parseAppShellPath } from './approute';
 import type { AppChrome } from './appchrome';
 import { AppMenuButton, appMenuItems } from './appmenu';
 import { ShellLink } from './shelllink';
+import { canAccessWorkspace, pickWorkspace } from './workspace';
 
 export type Workspace = { id: string; slug: string; name: string; org: string; members: number; groups: number; apps: number; permissions?: string[]; branding?: Branding; external?: boolean };
-export type Me = { user: any; workspaces: Workspace[]; prefs: { theme: string; default_workspace?: string }; can_create_workspace: boolean; instance_admin?: boolean; content_url: string; toolchain: string; csrf_token?: string; branding?: InstanceBranding };
+export type Me = {
+  user: any;
+  workspaces: Workspace[];
+  prefs: { theme: string; default_workspace?: string };
+  can_create_workspace: boolean;
+  instance_admin?: boolean;
+  content_url: string;
+  toolchain: string;
+  csrf_token?: string;
+  branding?: InstanceBranding;
+  cell_mode?: boolean;
+  managed_policy?: string;
+  org_permissions?: string[];
+};
 export type SidebarItem = { type: 'app' | 'page'; ref: string; label?: string };
 
 export const PAGES: Record<string, { label: string; icon: string; perm?: string }> = {
@@ -42,6 +56,7 @@ type ShellCtx = {
   reloadApps: () => Promise<void>;
   reloadMe: () => Promise<void>;
   can: (p: string) => boolean;
+  canOrg: (p: string) => boolean;
   sidebar: SidebarItem[];
   setSidebar: (items: SidebarItem[]) => void;
   isFavorite: (type: string, ref: string) => boolean;
@@ -69,7 +84,7 @@ const systemDark = () => typeof matchMedia !== 'undefined' && matchMedia('(prefe
 export const resolveTheme = (pref: string): 'light' | 'dark' => (pref === 'system' ? (systemDark() ? 'dark' : 'light') : pref === 'dark' ? 'dark' : 'light');
 
 export function useThemePref(initial?: string) {
-  const [pref, setPref] = useState<string>(initial || localStorage.getItem('meadow-theme') || 'light');
+  const [pref, setPref] = useState<string>(initial || localStorage.getItem('flutics-theme') || 'light');
   const [sys, setSys] = useState(systemDark());
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)');
@@ -79,7 +94,7 @@ export function useThemePref(initial?: string) {
   }, []);
   const theme = pref === 'system' ? (sys ? 'dark' : 'light') : (pref as 'light' | 'dark');
   useEffect(() => {
-    localStorage.setItem('meadow-theme', pref);
+    localStorage.setItem('flutics-theme', pref);
     document.body.classList.toggle('dark', theme === 'dark');
   }, [pref, theme]);
   return [pref, setPref, theme] as const;
@@ -95,6 +110,7 @@ export function Shell({ me: initialMe, onTheme, onBranding }: { me: Me; onTheme:
   const [sidebar, setSidebarState] = useState<SidebarItem[]>(DEFAULT_SIDEBAR);
   const [tabs, setTabs] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [wsMissing, setWsMissing] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
   const [chromeBySlug, setChromeBySlug] = useState<Record<string, AppChrome>>({});
   const [newAppOpen, setNewAppOpen] = useState(false);
@@ -120,7 +136,7 @@ export function Shell({ me: initialMe, onTheme, onBranding }: { me: Me; onTheme:
   }, [instanceBranding, themeBranding, ws, theme, onBranding, pageTitle]);
 
   const reloadApps = useCallback(async () => {
-    setApps(await get(`/workspaces/${wsSlug}/apps`));
+    setApps(await get(`/w/${wsSlug}/apps`));
   }, [wsSlug]);
   const reloadMe = useCallback(async () => {
     const m = await get('/me');
@@ -136,9 +152,22 @@ export function Shell({ me: initialMe, onTheme, onBranding }: { me: Me; onTheme:
   useEffect(() => {
     let live = true;
     setLoaded(false);
+    setWsMissing(false);
+    if (wsSlug && !canAccessWorkspace(me, wsSlug)) {
+      const pick = pickWorkspace(me);
+      if (pick && pick.slug !== wsSlug) {
+        navRef.current(`/w/${pick.slug}/home`, { replace: true });
+        return;
+      }
+      if (!me.workspaces.length) {
+        setWsMissing(true);
+        setLoaded(true);
+        return;
+      }
+    }
     Promise.all([
       get(`/workspaces/${wsSlug}`),
-      get(`/workspaces/${wsSlug}/apps`).catch(() => []),
+      get(`/w/${wsSlug}/apps`).catch(() => []),
       get(`/workspaces/${wsSlug}/layout`).catch(() => ({ custom: false, sidebar: [], tabs: [] })),
       get('/me/shared').catch(() => []),
     ])
@@ -167,15 +196,27 @@ export function Shell({ me: initialMe, onTheme, onBranding }: { me: Me; onTheme:
         setLoaded(true);
       })
       .catch(() => {
-        if (live) navRef.current('/', { replace: true });
+        if (!live) return;
+        const pick = pickWorkspace(me);
+        if (pick && pick.slug !== wsSlug) {
+          navRef.current(`/w/${pick.slug}/home`, { replace: true });
+          return;
+        }
+        setWsMissing(true);
+        setLoaded(true);
       });
     return () => {
       live = false;
     };
-  }, [wsSlug]);
+  }, [wsSlug, me]);
 
   const perms = useMemo(() => new Set(ws?.permissions || []), [ws]);
   const can = useCallback((p: string) => perms.has(p), [perms]);
+  const orgPerms = useMemo(() => new Set(me.org_permissions || []), [me.org_permissions]);
+  const canOrg = useCallback(
+    (p: string) => !!me.instance_admin || orgPerms.has(p),
+    [me.instance_admin, orgPerms],
+  );
   const path = useCallback((p: string) => `/w/${wsSlug}/${p}`, [wsSlug]);
   const go = useCallback((p: string) => nav(path(p)), [nav, path]);
 
@@ -270,12 +311,22 @@ export function Shell({ me: initialMe, onTheme, onBranding }: { me: Me; onTheme:
     if (activeApp && !visited.has(activeApp)) setVisited(new Set(visited).add(activeApp));
   }, [activeApp, visited]);
 
-  if (!ws || !loaded) return <div className="mk" data-theme={theme} />;
+  if (!loaded) return <div className="mk" data-theme={theme} />;
+  if (wsMissing || !ws)
+    return (
+      <div className="login" data-theme={theme}>
+        <div className="login-card">
+          {me.workspaces.length
+            ? 'That workspace is not available. Open one from the menu after refresh, or contact your administrator.'
+            : 'You are not a member of any workspace yet.'}
+        </div>
+      </div>
+    );
 
   const focusApp = focusMode && activeApp ? apps.find((a) => a.slug === activeApp && a.kind === 'app') : null;
 
   const ctx: ShellCtx = {
-    me, ws, apps, reloadApps, reloadMe, can, sidebar, setSidebar, isFavorite, toggleFavorite, tabs, openApp, closeTab,
+    me, ws, apps, reloadApps, reloadMe, can, canOrg, sidebar, setSidebar, isFavorite, toggleFavorite, tabs, openApp, closeTab,
     theme, themePref, setThemePref, branding: themeBranding, brandPrimary, go, path, openPalette: () => setPalOpen(true), newApp: () => setNewAppOpen(true),
     appChrome, registerAppChrome,
   };

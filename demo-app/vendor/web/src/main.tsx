@@ -1,7 +1,8 @@
 import { StrictMode, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { loginHref, postLoginDestination } from './redirect';
+import { centralLoginActive, loadCentralLoginConfig, loginHref, postLoginDestination, safeRedirectPath } from './redirect';
+import { pickWorkspace } from './workspace';
 import { ConfigProvider, theme as antTheme } from 'antd';
 import { get, setCSRF } from './api';
 import { Shell, resolveTheme, type Me } from './shell';
@@ -68,25 +69,47 @@ function antdTheme(mode: 'light' | 'dark', branding?: Branding) {
   };
 }
 
+function ExternalLoginRedirect({ from }: { from: string }) {
+  useEffect(() => {
+    location.replace(loginHref(from));
+  }, [from]);
+  return null;
+}
+
 function RequireAuth({ me, children }: { me: Me | null; children: ReactNode }) {
   const loc = useLocation();
-  if (!me) return <Navigate to={loginHref(loc.pathname + loc.search)} replace />;
+  if (!me) {
+    if (centralLoginActive()) return <ExternalLoginRedirect from={loc.pathname + loc.search} />;
+    return <Navigate to={loginHref(loc.pathname + loc.search)} replace />;
+  }
   return <>{children}</>;
 }
 
 function Root() {
   const loc = useLocation();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
-  const [mode, setMode] = useState<'light' | 'dark'>(resolveTheme(localStorage.getItem('meadow-theme') || 'light'));
+  const [mode, setMode] = useState<'light' | 'dark'>(resolveTheme(localStorage.getItem('flutics-theme') || 'light'));
   const [branding, setBranding] = useState<Branding | undefined>();
   useEffect(() => {
-    get('/me')
-      .then((m) => {
-        setCSRF(m.csrf_token);
-        if (m.prefs?.theme) localStorage.setItem('meadow-theme', m.prefs.theme);
-        setMe(m);
-      })
-      .catch(() => setMe(null));
+    void loadCentralLoginConfig()
+      .then(() =>
+        get('/me')
+          .then((m) => {
+            setCSRF(m.csrf_token);
+            if (m.prefs?.theme) localStorage.setItem('flutics-theme', m.prefs.theme);
+            setMe(m);
+          })
+          .catch(() => setMe(null)),
+      )
+      .catch(() =>
+        get('/me')
+          .then((m) => {
+            setCSRF(m.csrf_token);
+            if (m.prefs?.theme) localStorage.setItem('flutics-theme', m.prefs.theme);
+            setMe(m);
+          })
+          .catch(() => setMe(null)),
+      );
   }, []);
   const onTheme = useCallback((t: 'light' | 'dark') => setMode(t), []);
   const onBranding = useCallback((b: Branding | undefined) => setBranding(b), []);
@@ -98,7 +121,18 @@ function Root() {
   return (
     <ConfigProvider theme={antdTheme(mode, branding)}>
       <Routes>
-        <Route path="/login" element={me ? <Navigate to={postLoginDestination(loc.search)} replace /> : <Login mode={mode} />} />
+        <Route
+          path="/login"
+          element={
+            me ? (
+              <Navigate to={postLoginDestination(loc.search)} replace />
+            ) : centralLoginActive() ? (
+              <ExternalLoginRedirect from={safeRedirectPath(new URLSearchParams(loc.search).get('next')) || '/'} />
+            ) : (
+              <Login mode={mode} />
+            )
+          }
+        />
         <Route path="/reset-password" element={<ResetPassword mode={mode} />} />
         <Route path="/oauth/consent" element={<RequireAuth me={me ?? null}>{me && <OAuthConsent me={me} />}</RequireAuth>} />
         <Route path="/" element={me ? <DefaultWorkspace me={me} /> : <Navigate to={loginHref('/')} replace />} />
@@ -134,7 +168,7 @@ function Root() {
 function DefaultWorkspace({ me }: { me: Me }) {
   const nav = useNavigate();
   useEffect(() => {
-    const def = me.workspaces.find((w) => w.slug === me.prefs?.default_workspace) || me.workspaces[0];
+    const def = pickWorkspace(me);
     if (def?.external) {
       get(`/workspaces/${def.slug}/external/apps`).then((apps) => {
         if (apps[0]) nav(`/w/${def.slug}/x/${apps[0].slug}`, { replace: true });

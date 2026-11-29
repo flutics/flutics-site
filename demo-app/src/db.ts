@@ -22,8 +22,8 @@ async function bootstrap(client: PGlite) {
     create table if not exists demo.meta (k text primary key, v text);
     create or replace function public.current_user_id() returns uuid
       language sql as $$ select nullif(current_setting('app.user_id', true), '')::uuid $$;
-    create schema if not exists meadow_rt;
-    create or replace function meadow_rt.current_user_id() returns uuid
+    create schema if not exists flutics_rt;
+    create or replace function flutics_rt.current_user_id() returns uuid
       language sql as $$ select public.current_user_id() $$;
     create table if not exists public.demo_users (
       id uuid primary key, name text not null, email text not null, kind text

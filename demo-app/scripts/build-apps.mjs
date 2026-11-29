@@ -17,16 +17,14 @@ const imports = {
   'react/jsx-runtime': '/tc/2026.10/react-jsx-runtime.js',
   'react-dom': '/tc/2026.10/react-dom.js',
   'react-dom/client': '/tc/2026.10/react-dom-client.js',
-  antd: 'antd/antd.js'.replace('antd/antd', '/tc/2026.10/antd'),
+  antd: '/tc/2026.10/antd.js',
   '@ant-design/icons': '/tc/2026.10/icons.js',
   dayjs: '/tc/2026.10/dayjs.js',
-  '@meadow/sdk': '/tc/2026.10/sdk.js',
+  '@flutics/sdk': '/tc/2026.10/sdk.js',
 };
-// fix antd typo above - rewrite cleanly
-imports.antd = '/tc/2026.10/antd.js';
 
 for (const slug of slugs) {
-  const yamlPath = join(demoRoot, 'apps', slug, 'meadow.yaml');
+  const yamlPath = join(demoRoot, 'apps', slug, 'flutics.yaml');
   const manifest = parseYaml(readFileSync(yamlPath, 'utf8'));
   const version = manifest.version || '1.0.0';
   const outDir = join(demoRoot, 'public/apps', slug, 'v', version);
@@ -40,7 +38,7 @@ for (const slug of slugs) {
     minify: true,
     target: 'es2020',
     jsx: 'automatic',
-    external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', 'antd', '@ant-design/icons', 'dayjs', '@meadow/sdk'],
+    external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', 'antd', '@ant-design/icons', 'dayjs', '@flutics/sdk'],
     define: { 'process.env.NODE_ENV': '"production"' },
     legalComments: 'none',
     logLevel: 'info',
@@ -63,10 +61,10 @@ for (const slug of slugs) {
 <title>${manifest.name}</title>
 <link rel="stylesheet" href="/tc/2026.10/host.css">
 <script type="importmap">${JSON.stringify({ imports })}</script>
-<script type="application/json" id="meadow-config">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>
+<script type="application/json" id="flutics-config">${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>
 <script>
 (function () {
-  var el = document.getElementById('meadow-config');
+  var el = document.getElementById('flutics-config');
   var cfg = JSON.parse(el.textContent);
   cfg.shell = location.origin;
   if (cfg.api && cfg.api.charAt(0) === '/') cfg.api = location.origin + cfg.api;

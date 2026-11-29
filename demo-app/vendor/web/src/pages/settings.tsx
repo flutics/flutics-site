@@ -142,7 +142,7 @@ export function AgentAccessAdmin() {
   const [apps, setApps] = useState<{ slug: string; name: string }[]>([]);
   useEffect(() => {
     get(`/workspaces/${ws.slug}/agent/settings`).then(setS);
-    get(`/workspaces/${ws.slug}/apps`).then((r: any[]) => setApps((r || []).map((a) => ({ slug: a.slug, name: a.name }))));
+    get(`/w/${ws.slug}/apps`).then((r: any[]) => setApps((r || []).map((a) => ({ slug: a.slug, name: a.name }))));
   }, [ws.slug]);
   if (!s) return null;
   const save = async (next: any) => {
@@ -796,7 +796,7 @@ function DataRetention() {
         <Input type="number" min={0} value={cfg.audit_days} onChange={(e) => setCfg({ ...cfg, audit_days: parseInt(e.target.value, 10) || 0 })} />
       </div>
       <p className="mini" style={{ marginTop: 8 }}>
-        Audit default follows <span className="mono">MEADOW_AUDIT_RETENTION_DAYS</span> until you save here. Use 0 to keep a category forever.
+        Audit default follows <span className="mono">FLUTICS_AUDIT_RETENTION_DAYS</span> until you save here. Use 0 to keep a category forever.
       </p>
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
         <button className="btn p" disabled={!!busy} onClick={save}>
@@ -1062,17 +1062,17 @@ function SoftwareUpdates() {
     }
   };
   const autoOff =
-    view.disabled_by === 'MEADOW_UPDATE_CHECK' ||
+    view.disabled_by === 'FLUTICS_UPDATE_CHECK' ||
     view.disabled_by === 'DO_NOT_TRACK' ||
-    view.disabled_by === 'MEADOW_UPDATE_IMAGE';
-  const noImage = view.disabled_by === 'MEADOW_UPDATE_IMAGE' || !view.manual_check_available;
+    view.disabled_by === 'FLUTICS_UPDATE_IMAGE';
+  const noImage = view.disabled_by === 'FLUTICS_UPDATE_IMAGE' || !view.manual_check_available;
   return (
     <div className="panel" style={{ maxWidth: 620, marginBottom: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h3>Software updates</h3>
         {view.update_available ? <span className="tg g">Update available: v{view.latest_version}</span> : null}
       </div>
-      <p className="ds">Compares the running version with registry release tags in the same major version</p>
+      <p className="ds">Compares the running version with the release feed and, when configured, registry tags in the same major version</p>
       <dl className="kv" style={{ margin: '12px 0' }}>
         <dt>Image</dt>
         <dd className="mono">{view.image || '—'}</dd>
@@ -1120,7 +1120,7 @@ function SoftwareUpdates() {
 type TelemetryView = {
   enabled: boolean;
   admin_enabled: boolean;
-  disabled_by: '' | 'admin' | 'MEADOW_TELEMETRY' | 'DO_NOT_TRACK';
+  disabled_by: '' | 'admin' | 'FLUTICS_TELEMETRY' | 'DO_NOT_TRACK';
   endpoint: string;
   interval_hours: number;
   installation_id: string;
@@ -1140,7 +1140,7 @@ function Telemetry() {
     get('/admin/telemetry').then(setView);
   }, []);
   if (!view) return null;
-  const envOff = view.disabled_by === 'MEADOW_TELEMETRY' || view.disabled_by === 'DO_NOT_TRACK';
+  const envOff = view.disabled_by === 'FLUTICS_TELEMETRY' || view.disabled_by === 'DO_NOT_TRACK';
   const toggle = async (on: boolean) => {
     setBusy(true);
     try {
@@ -1152,7 +1152,7 @@ function Telemetry() {
       setBusy(false);
     }
   };
-  const status = view.enabled ? 'On' : envOff ? `Off · ${view.disabled_by === 'DO_NOT_TRACK' ? 'DO_NOT_TRACK=1' : 'MEADOW_TELEMETRY=off'}` : 'Off';
+  const status = view.enabled ? 'On' : envOff ? `Off · ${view.disabled_by === 'DO_NOT_TRACK' ? 'DO_NOT_TRACK=1' : 'FLUTICS_TELEMETRY=off'}` : 'Off';
   return (
     <div className="panel" style={{ maxWidth: 620 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

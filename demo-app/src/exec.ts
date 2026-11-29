@@ -108,7 +108,8 @@ export async function runAction(db: PGlite, manifest: Manifest, id: string, rawA
     const where = keyCols.map((k, i) => `"${k}" = $${i + 1}`).join(' and ');
     const values = keyCols.map((k) => args[k]);
     const res = await db.query(
-      `update ${schema}."${table}" set deleted_at = now(), deleted_by = public.current_user_id() where ${where} returning id`,
+      // The product hides soft-deleted rows with row-level security, which the demo lacks.
+      `delete from ${schema}."${table}" where ${where} returning id`,
       values,
     );
     return { rows: res.rows, row_count: res.rows.length, ms: Math.round(performance.now() - started) };

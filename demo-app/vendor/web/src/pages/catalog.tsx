@@ -172,7 +172,7 @@ function FolderCard({
       onDragStart={onDragStart}
       onDragOver={(e) => {
         const t = e.dataTransfer.types;
-        if (!t.includes('application/x-meadow-app') && !t.includes('application/x-meadow-folder')) return;
+        if (!t.includes('application/x-flutics-app') && !t.includes('application/x-flutics-folder')) return;
         e.preventDefault();
         setOver(true);
       }}
@@ -180,9 +180,9 @@ function FolderCard({
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
-        const slug = e.dataTransfer.getData('application/x-meadow-app');
+        const slug = e.dataTransfer.getData('application/x-flutics-app');
         if (slug) return onDropApp(slug);
-        const fid = e.dataTransfer.getData('application/x-meadow-folder');
+        const fid = e.dataTransfer.getData('application/x-flutics-folder');
         if (fid && fid !== folder.id) onDropFolder?.(fid);
       }}
       style={over ? { outline: '2px solid var(--brand, #059669)', outlineOffset: 2 } : undefined}
@@ -232,7 +232,7 @@ function ShareDialog({ open, onClose, ws, target }: { open: boolean; onClose: ()
   const base = target
     ? target.type === 'folder'
       ? `/workspaces/${ws.slug}/folders/${target.id}/shares`
-      : `/workspaces/${ws.slug}/apps/${target.slug}/shares`
+      : `/w/${ws.slug}/apps/${target.slug}/shares`
     : '';
 
   const reload = useCallback(() => {
@@ -396,7 +396,7 @@ export function Catalog() {
 
   const moveApp = async (slug: string, target: string | null) => {
     try {
-      await put(`/workspaces/${ws.slug}/apps/${slug}/folder`, { folder_id: target });
+      await put(`/w/${ws.slug}/apps/${slug}/folder`, { folder_id: target });
       toast(target ? 'Moved to folder' : 'Moved to workspace root');
       await reloadApps().catch(() => {});
       await load();
@@ -480,7 +480,7 @@ export function Catalog() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10, fontSize: 13 }}>
         <button className="btn sm gh" onClick={goRoot} onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
           e.preventDefault();
-          const slug = e.dataTransfer.getData('application/x-meadow-app');
+          const slug = e.dataTransfer.getData('application/x-flutics-app');
           if (slug) moveApp(slug, null);
         }}>
           <I n="home" />
@@ -495,7 +495,7 @@ export function Catalog() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                const slug = e.dataTransfer.getData('application/x-meadow-app');
+                const slug = e.dataTransfer.getData('application/x-flutics-app');
                 if (slug) moveApp(slug, t.id);
               }}
             >
@@ -520,7 +520,7 @@ export function Catalog() {
             onDragStart={
               can('apps:update')
                 ? (e) => {
-                    e.dataTransfer.setData('application/x-meadow-folder', f.id);
+                    e.dataTransfer.setData('application/x-flutics-folder', f.id);
                     e.dataTransfer.effectAllowed = 'move';
                   }
                 : undefined
@@ -538,7 +538,7 @@ export function Catalog() {
             onDragStart={
               can('apps:update')
                 ? (e) => {
-                    e.dataTransfer.setData('application/x-meadow-app', a.slug);
+                    e.dataTransfer.setData('application/x-flutics-app', a.slug);
                     e.dataTransfer.effectAllowed = 'move';
                   }
                 : undefined

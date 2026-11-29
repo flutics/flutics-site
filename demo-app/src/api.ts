@@ -58,9 +58,9 @@ function TEAM_COUNT() {
 function meRecord() {
   const ws = workspace();
   return {
-    user: { id: USER.id, name: USER.name, email: USER.email, kind: USER.kind },
+    user: { id: USER.id, name: USER.name, email: USER.email, kind: USER.kind, source: 'local' },
     workspaces: [ws],
-    prefs: { theme: localStorage.getItem('meadow-theme') || 'light', default_workspace: WS_SLUG },
+    prefs: { theme: localStorage.getItem('flutics-theme') || 'light', default_workspace: WS_SLUG },
     can_create_workspace: false,
     instance_admin: false,
     content_url: origin(),
@@ -138,6 +138,12 @@ async function route(method: string, clean: string, full: string, body: any): Pr
   if (method === 'GET' && clean === '/me/pins') return [];
   if (method === 'PUT' && clean === '/me/prefs') return { ok: true };
   if (method === 'POST' && clean === '/auth/logout') return { ok: true };
+  // Account settings: the demo has no tokens, OAuth grants or data connections.
+  if (method === 'GET' && ['/me/tokens', '/me/oauth/grants', '/me/snowflake/connections'].includes(clean)) return [];
+  if (method === 'GET' && clean === '/permissions') return { all: PERMS };
+  if ((method === 'PATCH' && clean === '/me') || (method === 'POST' && (clean === '/me/tokens' || clean === '/me/password'))) {
+    throw Object.assign(new Error('This change isn’t available in the demo'), { status: 403 });
+  }
   if (method === 'GET' && clean === '/public/branding') return meRecord().branding;
   if (method === 'POST' && clean === '/demo/reset') {
     await resetDb();
@@ -162,7 +168,7 @@ async function route(method: string, clean: string, full: string, body: any): Pr
     });
   }
 
-  const ws = clean.match(/^\/workspaces\/([^/]+)(.*)$/);
+  const ws = clean.match(/^\/(?:workspaces|w)\/([^/]+)(.*)$/);
   if (ws) {
     const slug = decodeURIComponent(ws[1]);
     const tail = ws[2] || '';
