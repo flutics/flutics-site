@@ -46,6 +46,15 @@ Root directory: repository root (leave empty). Node version: 20 or newer.
 
 Other hosts, not part of this repo: `docs.flutics.com` (documentation), `login.flutics.com` (sign-in), and `https://<org>.flutics.com` for each organization (MCP at `https://<org>.flutics.com/mcp`).
 
+## Contact form
+
+The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys with the site. It emails enquiries through Cloudflare Email Sending. Until it is set up, the form says the message was not sent and shows the email address.
+
+1. In Cloudflare, onboard `flutics.com` as a sending domain, and make the recipient reachable: on the free plan Email Sending only delivers to verified destination addresses; any recipient needs Workers Paid.
+2. Create an API token that may send email.
+3. In the Pages project, set `CLOUDFLARE_ACCOUNT_ID` and the secret `EMAIL_API_TOKEN`. Optional: `CONTACT_TO` (default `hello@flutics.com`) and `CONTACT_FROM` (default `website@flutics.com`).
+4. Redeploy and send a test message.
+
 ## Demo
 
 The demo at [flutics.com/demo](https://flutics.com/demo) is the real Flutics 0.9.0 workspace shell and app toolchain, with the Go `/api/v1` backend emulated in the browser by PGlite (Postgres in WASM, IndexedDB). It boots into the Alder Light Co. workspace (fictional, en-US, USD) with three apps: Sales CRM (the real product app), Inventory, and Billing.
@@ -63,4 +72,4 @@ It is not a hosted Flutics server: there is no real session cookie, SSO, RLS enf
 
 ## Copy rules
 
-English (en-US) throughout. Write for non-technical users: Flutics is the company’s digital hub; keep implementation detail to the IT section. No prices, testimonials, or customer logos. Say “BI”, not analytics. No email addresses in marketing copy. Fictional demo data only.
+English (en-US) throughout. Lead with product value in plain language (Flutics is the company’s digital hub); keep implementation detail to the AI developer example, Platform and Resources. No prices, testimonials, or customer logos. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.

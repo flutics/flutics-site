@@ -1,40 +1,54 @@
 import { useEffect, useState } from 'react';
 import { Brand } from '../brand/Logo';
-import { DEMO_URL, LOGIN_URL } from '../config';
+import { CONTACT_EMAIL, DEMO_URL, LOGIN_URL, REPO_URL } from '../config';
+import { Contact, TOPICS } from './Contact';
 
 const LINKS = [
   ['#apps', 'Apps'],
   ['#ai', 'AI assistants'],
-  ['#it', 'For IT teams'],
+  ['#platform', 'Platform'],
+  ['#resources', 'Resources'],
+  ['#contact', 'Contact'],
 ];
 
 const APPS = [
   {
-    name: 'Sales',
-    title: 'See every deal and who is on it.',
-    text: 'Companies, deals and pipeline stages in one list. Add a deal, move it forward and see the owner at a glance.',
+    name: 'Sales and CRM',
+    title: 'From first contact to a delivered order.',
+    text: 'Keep companies, contacts and the pipeline together, so anyone can answer a customer without asking around.',
+    points: ['Deals by stage, amount and owner', 'Catalog, quotes and orders', 'Order status that follows the real work'],
     image: '/screens/sales.png',
     alt: 'Sales app listing deals with company, stage, amount and owner',
   },
   {
-    name: 'Inventory',
+    name: 'Inventory and purchasing',
     title: 'Know what is short before it stops an order.',
-    text: 'Stock on hand, reserved and available, with shortages flagged. Open a purchase order and receive the goods.',
+    text: 'See what you can really promise: stock on hand minus what is already reserved.',
+    points: ['One alert per item, with no duplicates', 'Purchase drafts for the preferred supplier, approved by a person', 'Received goods update stock'],
     image: '/screens/inventory.png',
     alt: 'Inventory app showing stock levels with out of stock and below minimum warnings',
   },
   {
     name: 'Billing',
-    title: 'Follow what has been billed and paid.',
-    text: 'Invoices by customer with their status, total and amount paid.',
+    title: 'Invoices that know the order behind them.',
+    text: 'Billed and paid amounts sit next to the sale, so finance and sales read the same numbers.',
+    points: ['Invoice all or part of an order', 'Installments and recorded payments', 'Your company’s currency and formats'],
     image: '/screens/billing.png',
     alt: 'Billing app listing invoices with customer, status, total and amount paid',
   },
 ];
 
+// Public documentation does not exist yet, so these ask us for it.
+const GUIDES = [
+  { name: 'Self-hosting', text: 'Run Flutics on your own server with Docker and Postgres.', topic: TOPICS[1] },
+  { name: 'SDK and command-line tool', text: 'Build, preview and publish your own apps.', topic: TOPICS[2] },
+  { name: 'MCP connection', text: 'Connect ChatGPT, Claude, Grok or your own agent.', topic: TOPICS[3] },
+];
+
 export function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [topic, setTopic] = useState(TOPICS[0]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -87,8 +101,8 @@ export function LandingPage() {
                 <a className="btn on-dark" href={DEMO_URL}>
                   Open the live demo
                 </a>
-                <a className="btn ghost-dark" href="#apps">
-                  See what’s inside
+                <a className="btn ghost-dark" href="#contact" onClick={() => setTopic(TOPICS[0])}>
+                  Talk to us
                 </a>
               </div>
               <p className="hero-note">No account needed. The demo uses a sample company and stays in your browser.</p>
@@ -104,13 +118,48 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="section" id="apps" aria-labelledby="apps-title">
+        <section className="section" id="problems" aria-labelledby="problems-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="apps-title">One place for the work your team already does.</h2>
+              <h2 id="problems-title">The work is already happening. It just isn’t in one system.</h2>
               <p className="lead">
-                Stop copying between spreadsheets and separate tools. Everyone signs in once, finds their apps in one
-                menu and sees what they are allowed to see.
+                Most teams already have a CRM, a stock spreadsheet and a billing tool. The cost is the gap between them —
+                and the work that only a person can copy across.
+              </p>
+            </div>
+            <div className="grid g3">
+              <article className="card">
+                <h3>Nobody can say if it can ship.</h3>
+                <p>
+                  The order lives in the CRM, the bill of materials in a spreadsheet, the invoice in another product.
+                  Promised dates slip because reserved parts, assembly and billing are three different conversations.
+                </p>
+              </article>
+              <article className="card">
+                <h3>Low stock is noticed too late.</h3>
+                <p>
+                  Purchase drafts are rebuilt by hand after someone notices a shortage. Alerts pile up as duplicates.
+                  Receiving goods does not reliably free the next order in line.
+                </p>
+              </article>
+              <article className="card">
+                <h3>AI can write about the work, not do it.</h3>
+                <p>
+                  An assistant can draft an email, but it cannot check stock or record a payment unless your systems let
+                  it, safely. In Flutics it uses the same actions as your team, with the same permissions.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="section alt" id="apps" aria-labelledby="apps-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="apps-title">Sales, inventory and billing that work as a set.</h2>
+              <p className="lead">
+                Everyone signs in once and finds their apps in one menu. Start with one app and add the others when you
+                need them. Pictures show the browser demo with a fictional company.
               </p>
             </div>
             {APPS.map((app) => (
@@ -119,6 +168,11 @@ export function LandingPage() {
                   <p className="app-name">{app.name}</p>
                   <h3>{app.title}</h3>
                   <p>{app.text}</p>
+                  <ul>
+                    {app.points.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
                 </div>
                 <img src={app.image} width={1310} height={655} alt={app.alt} loading="lazy" />
               </article>
@@ -126,64 +180,158 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="section alt" id="ai" aria-labelledby="ai-title">
-          <div className="wrap ai">
+        <section className="section" id="ai" aria-labelledby="ai-title">
+          <div className="wrap split">
             <div>
               <h2 id="ai-title">AI that works with your team’s permissions.</h2>
               <p className="lead">
                 Connect ChatGPT, Claude or Grok and ask for what you need in everyday words. The browser demo doesn’t
                 include this connection.
               </p>
+              <dl className="agent-list">
+                <div>
+                  <dt>Ask</dt>
+                  <dd>“Which items are short for orders?” The assistant reads the same records your apps show.</dd>
+                </div>
+                <div>
+                  <dt>Act</dt>
+                  <dd>Have it add a deal or receive a purchase order, using the actions your apps already offer.</dd>
+                </div>
+                <div>
+                  <dt>Stay in control</dt>
+                  <dd>
+                    It can never do more than you can. Sensitive actions can require confirmation, and what it does is
+                    logged.
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <dl>
-              <div>
-                <dt>Ask</dt>
-                <dd>“Which items are short for orders?” The assistant reads the same records your apps show.</dd>
+            <div>
+              <div className="code">
+                <div className="code-h">For developers: mcp.json</div>
+                <pre>
+                  <code>{`{
+  "mcpServers": {
+    "flutics": {
+      "url": "https://acme.flutics.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}`}</code>
+                </pre>
               </div>
-              <div>
-                <dt>Act</dt>
-                <dd>Have it add a deal or receive a purchase order, using the actions your apps already offer.</dd>
+              <div className="chips" aria-label="Example MCP tools">
+                {['list_workspaces', 'list_apps', 'run_query', 'run_action', 'validate_manifest', 'publish_app'].map((t) => (
+                  <span key={t} className="chip">
+                    {t}
+                  </span>
+                ))}
               </div>
-              <div>
-                <dt>Stay in control</dt>
-                <dd>
-                  It can never do more than you can. Sensitive actions can require confirmation, and what it does is
-                  logged.
-                </dd>
-              </div>
-            </dl>
+              <p className="code-note">
+                Each organization has its own host and MCP endpoint, for example https://acme.flutics.com/mcp. Each query and action is exposed as a tool.
+              </p>
+            </div>
           </div>
         </section>
 
-        <section className="section" id="it" aria-labelledby="it-title">
+        <section className="section alt" id="platform" aria-labelledby="platform-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="it-title">What your IT team will want to know.</h2>
+              <h2 id="platform-title">Built for the people who run it.</h2>
+              <p className="lead">
+                For IT and development teams: Flutics runs your apps, sign-in, permissions and history on Postgres, so
+                you can extend it without building those parts again.
+              </p>
             </div>
-            <div className="grid g3">
-              <article className="card">
-                <h3>Access</h3>
-                <p>
-                  Single sign-on, automatic user setup from your directory, roles and groups. Data rules are enforced in
-                  the database.
-                </p>
-              </article>
-              <article className="card">
-                <h3>Hosting</h3>
-                <p>
-                  Self-host with Docker and Postgres, with no per-seat fee. A hosted Flutics Cloud is being planned.
-                </p>
-              </article>
-              <article className="card">
+            <div className="tech-grid">
+              <article className="card tech-item">
                 <h3>Your own apps</h3>
                 <p>
-                  Developers can build apps with the SDK and command-line tool, and connect assistants over MCP. Public
-                  documentation isn’t available yet.
+                  Tables, parameterized SQL queries, actions, and data-sharing contracts in a YAML manifest, plus a
+                  small React UI. Apps run in sandboxed iframes on a separate origin, inside one catalog with tabs and a
+                  command palette.
+                </p>
+              </article>
+              <article className="card tech-item">
+                <h3>Postgres and row-level security</h3>
+                <p>
+                  Each app gets its own schema and database role. Every query runs as the signed-in user. Policies use
+                  the current user and group membership. A bug in a screen cannot return rows the policy forbids.
+                </p>
+              </article>
+              <article className="card tech-item">
+                <h3>RBAC, SSO and SCIM</h3>
+                <p>
+                  Workspace roles (Owner, Admin, Builder, Member, Viewer) plus custom roles bound to groups. OpenID
+                  Connect with PKCE, optional “require SSO”, and SCIM provisioning from a directory such as Entra ID or
+                  Okta.
+                </p>
+              </article>
+              <article className="card tech-item">
+                <h3>Self-host with Docker</h3>
+                <p>
+                  A Go server and Postgres, typically one container in front of your database. There is no per-seat fee
+                  to self-host. Hosted Flutics
+                  Cloud is being planned; prices are not published yet.
+                </p>
+              </article>
+              <article className="card tech-item">
+                <h3>SDK and CLI</h3>
+                <p>
+                  An SDK for the React screens, and a CLI to log in, scaffold an app, publish with a dry-run, and run
+                  queries. Each publish can record the git commit, branch and origin. A skill file teaches coding agents
+                  how to build apps.
+                </p>
+              </article>
+              <article className="card tech-item">
+                <h3>MCP, events and contracts</h3>
+                <p>
+                  Each organization serves MCP at <code>https://&lt;org&gt;.flutics.com/mcp</code>. Apps share data only through versioned view and action contracts —
+                  never by joining another app’s tables. Publishes and actions land in an event log; outbound webhooks
+                  are signed. BI stays with your own queries on Postgres, not a separate reporting product.
                 </p>
               </article>
             </div>
           </div>
         </section>
+
+        <section className="section" id="resources" aria-labelledby="resources-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="resources-title">Resources for technical teams.</h2>
+              <p className="lead">Try the demo and read its source today. Guides aren’t public yet, so ask and we’ll send what you need.</p>
+            </div>
+            <ul className="res-list">
+              <li>
+                <a href={DEMO_URL}>
+                  <strong>Live demo</strong>
+                  <span>The workspace and three apps, running in your browser.</span>
+                  <em>Open demo</em>
+                </a>
+              </li>
+              <li>
+                <a href={REPO_URL}>
+                  <strong>Website and demo source</strong>
+                  <span>The public GitHub repository behind this site.</span>
+                  <em>View on GitHub</em>
+                </a>
+              </li>
+              {GUIDES.map((g) => (
+                <li key={g.name}>
+                  <a href="#contact" onClick={() => setTopic(g.topic)}>
+                    <strong>{g.name}</strong>
+                    <span>{g.text}</span>
+                    <em>Ask for the guide</em>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <Contact topic={topic} onTopic={setTopic} />
 
         <section className="cta-band" aria-labelledby="cta-title">
           <div className="wrap">
@@ -195,6 +343,9 @@ export function LandingPage() {
             <div className="hero-cta">
               <a className="btn on-dark" href={DEMO_URL}>
                 Open the live demo
+              </a>
+              <a className="btn ghost-dark" href="#contact" onClick={() => setTopic(TOPICS[0])}>
+                Talk to us
               </a>
             </div>
           </div>
@@ -218,6 +369,7 @@ export function LandingPage() {
               ))}
               <a href={DEMO_URL}>Live demo</a>
               <a href={LOGIN_URL}>Sign in</a>
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
             </nav>
           </div>
           <div className="lfoot-base">

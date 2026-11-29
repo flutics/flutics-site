@@ -110,7 +110,7 @@ async function seedInventory(db: PGlite) {
     `insert into purchase_orders(id, number, supplier_id, status, total) values
       ($1,'PO-26-0030',$2,'sent',984.00),
       ($3,'PO-26-0031',$2,'sent',4515.60),
-      ($4,'PO-26-0032',$5,'approved',0)`,
+      ($4,'PO-26-0032',$5,'approved',3100.00)`,
     [PO.p30, S.horizon, PO.p31, PO.p32, S.valley],
   );
   await db.query(
@@ -119,8 +119,9 @@ async function seedInventory(db: PGlite) {
       ($1,2,$3,20,'ea',20.20,0),
       ($4,1,$5,60,'ea',48.50,0),
       ($4,2,$6,24,'ea',36.90,0),
-      ($4,3,$7,10,'ea',72.00,0)`,
-    [PO.p30, I.carton, I.carton, PO.p31, I.lis, I.dv38, I.duna],
+      ($4,3,$7,10,'ea',72.00,0),
+      ($8,1,$9,250,'kg',12.40,0)`,
+    [PO.p30, I.carton, I.carton, PO.p31, I.lis, I.dv38, I.duna, PO.p32, I.ingot],
   );
 }
 

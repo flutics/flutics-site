@@ -7,6 +7,8 @@ import { Home } from '../vendor/web/src/pages/home';
 import { Catalog } from '../vendor/web/src/pages/catalog';
 import { AppDetailPage } from '../vendor/web/src/pages/appdetail';
 import { Shared } from '../vendor/web/src/pages/shared';
+import { Settings } from '../vendor/web/src/pages/settings';
+import { SettingsIndex, SettingsLegacyTab } from '../vendor/web/src/settings';
 import { handleDemoAPI, installFetchShim, resetDb } from './api';
 import { WS_SLUG } from './constants';
 import '../vendor/web/src/styles.css';
@@ -87,6 +89,9 @@ function DemoRoot({ me, reloadMe }: { me: Me; reloadMe: () => Promise<void> }) {
             <Route path="catalog/:slug" element={<AppDetailPage />} />
             <Route path="shared" element={<Shared />} />
             <Route path="apps/:slug/*" element={null} />
+            <Route path="settings" element={<SettingsIndex />} />
+            <Route path="settings/:section/:page" element={<Settings />} />
+            <Route path="settings/:tab" element={<SettingsLegacyTab />} />
             <Route path="*" element={<Navigate to="home" replace />} />
           </Route>
           <Route path="*" element={<Navigate to={`/w/${WS_SLUG}/home`} replace />} />

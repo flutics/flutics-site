@@ -138,6 +138,12 @@ async function route(method: string, clean: string, full: string, body: any): Pr
   if (method === 'GET' && clean === '/me/pins') return [];
   if (method === 'PUT' && clean === '/me/prefs') return { ok: true };
   if (method === 'POST' && clean === '/auth/logout') return { ok: true };
+  // Account settings: the demo has no tokens, OAuth grants or data connections.
+  if (method === 'GET' && ['/me/tokens', '/me/oauth/grants', '/me/snowflake/connections'].includes(clean)) return [];
+  if (method === 'GET' && clean === '/permissions') return { all: PERMS };
+  if ((method === 'PATCH' && clean === '/me') || (method === 'POST' && clean === '/me/tokens')) {
+    throw Object.assign(new Error('This change isn’t available in the demo'), { status: 403 });
+  }
   if (method === 'GET' && clean === '/public/branding') return meRecord().branding;
   if (method === 'POST' && clean === '/demo/reset') {
     await resetDb();
