@@ -93,13 +93,13 @@ export function LandingPage() {
                 <span className="dot" />
                 <span className="dot" />
                 <span className="dot" />
-                <span className="url">flutics.com/demo · sample CRM (fictional)</span>
+                <span className="url">flutics.com/demo</span>
               </div>
               <img
-                src="/screens/orders.png"
+                src="/screens/workspace.png"
                 width={1600}
                 height={900}
-                alt="Flutics Sales app showing open orders, reservation state and line status for a fictional lighting manufacturer"
+                alt="Flutics workspace home with the Sales CRM, Inventory and Billing apps for a fictional lighting maker"
               />
             </div>
           </div>
@@ -152,7 +152,7 @@ export function LandingPage() {
               <h2 id="apps-title">Sales, inventory and billing, designed to work as a set.</h2>
               <p className="lead">
                 Three apps in one workspace, talking only through versioned contracts — so you can start with sales, add
-                stock later, or skip billing until you need it. Screens below are from the v1 design, filled with
+                stock later, or skip billing until you need it. Screens below are from the demo, filled with
                 fictional data for a U.S. lighting maker.
               </p>
             </div>
@@ -168,7 +168,7 @@ export function LandingPage() {
                   </p>
                 </div>
                 <div className="shot">
-                  <img src="/screens/pipeline.png" width={1600} height={1000} alt="Sales pipeline kanban with fictional opportunities and quote values in US dollars" />
+                  <img src="/screens/pipeline.png" width={1600} height={1000} alt="Deal list with stages, amounts and owners, filled with fictional data" />
                 </div>
               </article>
               <article className="card app-card">
@@ -182,7 +182,7 @@ export function LandingPage() {
                   </p>
                 </div>
                 <div className="shot">
-                  <img src="/screens/inventory.png" width={1600} height={1000} alt="Inventory list showing on-hand, reserved and available quantities, with items below minimum highlighted" />
+                  <img src="/screens/inventory.png" width={1600} height={1000} alt="Inventory list showing on-hand, reserved and available quantities, with short and low items flagged" />
                 </div>
               </article>
               <article className="card app-card">
@@ -196,7 +196,7 @@ export function LandingPage() {
                   </p>
                 </div>
                 <div className="shot">
-                  <img src="/screens/billing.png" width={1600} height={1000} alt="Invoice detail linked to a sales order, with installment payments and remaining amount to bill" />
+                  <img src="/screens/billing.png" width={1600} height={1000} alt="Invoice detail with its lines and installment payments" />
                 </div>
               </article>
             </div>

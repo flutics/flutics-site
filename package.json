@@ -9,12 +9,11 @@
     "build": "npm run build:www",
     "build:www": "tsc --noEmit && vite build && npm run build:demo && node scripts/add-demo.mjs",
     "build:demo": "npm --prefix demo-app install && npm --prefix demo-app run build",
-    "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "preview:demo": "npm --prefix demo-app run preview",
+    "preview": "node scripts/serve.mjs site-output/www 4173",
+    "preview:demo": "node scripts/serve.mjs site-output/demo 4174",
     "test": "node --test scripts/add-demo.test.mjs"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.3.14",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.9.4"

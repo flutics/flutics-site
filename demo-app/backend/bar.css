@@ -1,0 +1,12 @@
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
+#root{flex:1;min-height:0}
+#root .mk,#root .mk.focus .content{height:100%!important}
+.demo-bar{flex:none;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;background:#0b3d2e;color:#fff;font:500 13px/1 ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+.demo-bar a{display:flex;align-items:center;gap:8px;height:100%;color:inherit;text-decoration:none}
+.demo-bar span{flex:1;min-width:0;font-weight:400;line-height:1.25}
+.demo-bar button{font:inherit;color:inherit;background:transparent;border:1px solid #ffffff59;border-radius:7px;padding:0 12px;height:32px;cursor:pointer}
+.demo-bar button:hover{background:#ffffff1f}
+.demo-bar button:disabled{opacity:.5;cursor:default}
+.demo-bar :focus-visible{outline:2px solid #3ad68a;outline-offset:-2px}
+/* shortcut: the shell home grid has no phone breakpoint, drop this once flutics core has one */
+@media (max-width:768px){#root .hgrid{grid-template-columns:minmax(0,1fr)}}
