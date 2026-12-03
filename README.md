@@ -11,7 +11,7 @@ Two Vite + React apps in one repo:
 
 ## Contributing
 
-After clone, enable local checks: `git config core.hooksPath .githooks` (runs TypeScript `tsc --noEmit` on the site and demo-app when present).
+After clone, enable local checks: `git config core.hooksPath .githooks` (typechecks the site and demo-app and runs their tests).
 
 ## Local preview
 
@@ -42,24 +42,29 @@ Create **two** Pages projects from this repository. Do not start a deploy until 
 - Build output directory: `site-output/demo`
 - Custom domain: `demo.flutics.com`
 
-Root directory: repository root (leave empty). Node version: 20 or newer.
+Root directory: repository root (leave empty). Node version: 22.18 or newer (the build imports TypeScript directly; `.node-version` pins it).
 
 Other hosts, not part of this repo: `docs.flutics.com` (documentation), `login.flutics.com` (sign-in), and `https://<org>.flutics.com` for each organization (MCP at `https://<org>.flutics.com/mcp`).
 
 ## Demo
 
-The demo at [flutics.com/demo](https://flutics.com/demo) is the real Flutics 1.8.9 workspace shell and app toolchain, with the Go `/api/v1` backend emulated in the browser by PGlite (Postgres in WASM, IndexedDB). It boots into the Alder Light Co. workspace (fictional, en-US, USD) with three apps: Sales CRM (the real product app), Inventory, and Billing.
+The demo at [flutics.com/demo](https://flutics.com/demo) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with three apps: Sales CRM, Inventory and Billing.
+
+| Path | What it is |
+|---|---|
+| `demo-app/shell/` | Build output of the shell and toolchain from the private `flutics/flutics` repo. `SOURCE.json` records the commit. Do not edit by hand. |
+| `demo-app/backend/` | The in-browser backend: seed data, API handlers, IndexedDB storage and the demo bar. |
+| `demo-app/apps/` | The three sample apps and their manifests. |
 
 ```bash
-npm run dev:demo     # http://127.0.0.1:5174
+npm run dev:demo     # build, then serve on http://127.0.0.1:5174
 npm run build:demo   # site-output/demo
-npm run preview:demo # http://127.0.0.1:4174
+npm run preview:demo # serve site-output/demo on http://127.0.0.1:4174
+npm --prefix demo-app test
+node demo-app/scripts/vendor-shell.mjs <flutics checkout> [ref]   # refresh the shell
 ```
 
-Cloudflare Pages project for demo.flutics.com: build command `npm run build:demo`, output `site-output/demo`.
-
-It is not a hosted Flutics server: there is no real session cookie, SSO, RLS enforcement, MCP, sandboxed cross-origin content domain, or file/webhook pipeline. **Reset demo** reseeds the in-browser database.
-
+It is not a hosted Flutics server. There is no real session, SSO, row-level security, MCP, separate content domain, or file and webhook pipeline. Queries are JavaScript stand-ins for the SQL in each manifest. **Reset demo** restores the sample data.
 
 ## Copy rules
 

@@ -93,13 +93,13 @@ export function LandingPage() {
                 <span className="dot" />
                 <span className="dot" />
                 <span className="dot" />
-                <span className="url">flutics.com/demo · sample CRM (fictional)</span>
+                <span className="url">flutics.com/demo</span>
               </div>
               <img
-                src="/screens/orders.png"
+                src="/screens/workspace.png"
                 width={1600}
                 height={900}
-                alt="Flutics Sales app showing open orders, reservation state and line status for a fictional lighting manufacturer"
+                alt="Flutics workspace home with the Sales CRM, Inventory and Billing apps for a fictional lighting maker"
               />
             </div>
           </div>
@@ -152,51 +152,39 @@ export function LandingPage() {
               <h2 id="apps-title">Sales, inventory and billing, designed to work as a set.</h2>
               <p className="lead">
                 Three apps in one workspace, talking only through versioned contracts — so you can start with sales, add
-                stock later, or skip billing until you need it. Screens below are from the v1 design, filled with
-                fictional data for a U.S. lighting maker.
+                stock later, or skip billing until you need it. Screens are from the demo, filled with fictional data
+                for a U.S. lighting maker.
               </p>
             </div>
             <div className="grid g3">
               <article className="card app-card">
                 <div className="body">
                   <p className="app-kicker">Sales / CRM</p>
-                  <h3>From first contact to a delivered line.</h3>
-                  <p>
-                    Companies and contacts, a pipeline of opportunities, a catalog with bills of materials, quotes and
-                    orders. Each order line has a live status: Ordered, Pieces reserved, In assembly, In stock, Shipping,
-                    Delivered — computed from the work the other apps actually did, not typed in by hand.
-                  </p>
+                  <h3>Every deal, by stage.</h3>
+                  <p>Companies and deals with stage, amount, close date and owner. Search the list, filter by stage, and create or update a deal in place.</p>
                 </div>
                 <div className="shot">
-                  <img src="/screens/pipeline.png" width={1600} height={1000} alt="Sales pipeline kanban with fictional opportunities and quote values in US dollars" />
+                  <img src="/screens/pipeline.png" width={1600} height={1000} alt="Deal list with stages, amounts and owners, filled with fictional data" />
                 </div>
               </article>
               <article className="card app-card">
                 <div className="body">
                   <p className="app-kicker">Inventory + purchasing</p>
                   <h3>Available stock is on hand minus reserved.</h3>
-                  <p>
-                    An append-only stock ledger. One open alert per item, updated rather than duplicated. Low stock
-                    writes a line into a purchase draft for the preferred supplier; a purchasing lead approves before
-                    anything is sent. Receiving a purchase order posts the goods and can clear the alert.
-                  </p>
+                  <p>Items that are out, short or below minimum come first. Open a purchase order and receive the goods to update stock.</p>
                 </div>
                 <div className="shot">
-                  <img src="/screens/inventory.png" width={1600} height={1000} alt="Inventory list showing on-hand, reserved and available quantities, with items below minimum highlighted" />
+                  <img src="/screens/inventory.png" width={1600} height={1000} alt="Inventory list showing on-hand, reserved and available quantities, with short and low items flagged" />
                 </div>
               </article>
               <article className="card app-card">
                 <div className="body">
                   <p className="app-kicker">Billing</p>
-                  <h3>Invoices that know the order line.</h3>
-                  <p>
-                    Invoice lines are linked to the sales order line and the product. You can invoice part of an order,
-                    record payments, and see billed and paid amounts next to the order itself — in the company’s
-                    currency and locale, not a hard-coded format.
-                  </p>
+                  <h3>Invoices and their installments.</h3>
+                  <p>Each invoice shows its lines, what is outstanding and the installment schedule. Record a payment and the totals follow.</p>
                 </div>
                 <div className="shot">
-                  <img src="/screens/billing.png" width={1600} height={1000} alt="Invoice detail linked to a sales order, with installment payments and remaining amount to bill" />
+                  <img src="/screens/billing.png" width={1600} height={1000} alt="Invoice detail with its lines and installment payments" />
                 </div>
               </article>
             </div>
