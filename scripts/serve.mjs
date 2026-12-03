@@ -8,7 +8,8 @@ const port = Number(process.argv[3] ?? 4173);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 
 createServer((req, res) => {
-  const { pathname } = new URL(req.url, 'http://localhost');
+  // Prefixed rather than resolved: a request for '//' is not a valid relative URL.
+  const { pathname } = new URL(`http://localhost${req.url}`);
   let file = join(root, pathname);
   if (file !== root && !file.startsWith(root + sep)) file = root;
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');

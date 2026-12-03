@@ -50,7 +50,17 @@ test('bad input is rejected', () => {
   assert.equal(rt(db, 'sales-crm', 'actions', 'create_deal', { company_id: 'nope', title: 'x' }).status, 404);
   assert.equal(rt(db, 'sales-crm', 'actions', 'create_deal', { company_id: 'c-fig', title: ' ' }).status, 400);
   assert.equal(rt(db, 'sales-crm', 'actions', 'update_deal', { id: 'd-1', amount: -1 }).status, 400);
+  for (const close_date of ['2026-13-45', '2026-02-30']) assert.equal(rt(db, 'sales-crm', 'actions', 'update_deal', { id: 'd-1', close_date }).status, 400);
   assert.equal(rt(db, 'sales-crm', 'actions', 'toString').status, 404);
+});
+
+test('incoming stock matches the open purchase orders', () => {
+  const db = seed();
+  const open = new Set(db.purchase_orders.filter((p) => p.status !== 'received').map((p) => p.id));
+  for (const item of db.items) {
+    const ordered = db.purchase_order_lines.filter((l) => l.item_id === item.id && open.has(l.purchase_order_id)).reduce((n, l) => n + l.qty, 0);
+    assert.equal(item.incoming, ordered, item.sku);
+  }
 });
 
 test('receiving a purchase order moves stock once', () => {

@@ -22,6 +22,9 @@ const fail = (status: number, message: string): never => {
 };
 const find = <T extends Record<string, any>>(list: T[], id: unknown, what: string): T => list.find((x) => x.id === id) ?? fail(404, `${what} not found`);
 
+// The round trip rejects days that do not exist, such as 02-30.
+const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
 function dealFields(db: State, a: any) {
   const out: Record<string, any> = {};
   if (a.title !== undefined) {
@@ -37,7 +40,7 @@ function dealFields(db: State, a: any) {
     out.amount = n;
   }
   if (a.close_date !== undefined) {
-    if (a.close_date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(a.close_date)) fail(400, 'Close date must be YYYY-MM-DD');
+    if (a.close_date !== null && !isDate(a.close_date)) fail(400, 'Close date must be YYYY-MM-DD');
     out.close_date = a.close_date;
   }
   if (a.owner_id !== undefined) out.owner_id = a.owner_id === null ? null : find(TEAM, a.owner_id, 'Owner').id;

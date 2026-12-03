@@ -60,10 +60,10 @@ export function seed(now = Date.now()) {
     ]),
     items: rows('id sku name kind uom min_qty on_hand reserved incoming', [
       ['i-lis', 'DV-LIS', 'Opal glass diffuser Lis', 'component', 'ea', 40, 22, 26, 60],
-      ['i-kit', 'KF-M6', 'M6 fixing kit', 'component', 'ea', 60, 30, 46, 100],
+      ['i-kit', 'KF-M6', 'M6 fixing kit', 'component', 'ea', 60, 30, 46, 0],
       ['i-led', 'DR-LED20', 'LED driver 20 W', 'component', 'ea', 10, 0, 8, 0],
       ['i-dv38', 'DV-38', 'Sandblasted glass diffuser Ø38', 'component', 'ea', 20, 31, 24, 24],
-      ['i-carton', 'EMB-4545', 'Carton 45×45', 'packaging', 'ea', 100, 85, 24, 40],
+      ['i-carton', 'EMB-4545', 'Carton 45×45', 'packaging', 'ea', 100, 85, 24, 60],
       ['i-trail', 'BZ-TRI-BE', 'Path bollard Trail · Brushed bronze', 'finished', 'ea', 12, 42, 18, 0],
       ['i-dune', 'DV-DUN-58', 'Opal glass diffuser Dune Ø58', 'component', 'ea', 10, 14, 16, 10],
       ['i-ingot', 'LG-CUSN10', 'Bronze ingot CuSn10', 'raw', 'kg', 500, 412, 0, 250],

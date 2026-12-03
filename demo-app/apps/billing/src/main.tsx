@@ -29,7 +29,9 @@ export default function BillingApp() {
   if (id && header) {
     return (
       <div style={{ padding: 'clamp(12px, 3vw, 20px)' }}>
-        <Button type="link" onClick={() => setId(null)} style={{ padding: 0 }}>← Invoices</Button>
+        <div>
+          <Button type="link" onClick={() => setId(null)} style={{ padding: 0 }}>← Invoices</Button>
+        </div>
         <Space align="center" style={{ margin: '8px 0 16px' }}>
           <Typography.Title level={4} style={{ margin: 0 }}>{header.number}</Typography.Title>
           <Tag color={stColor[header.status]}>{header.status}</Tag>

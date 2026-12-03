@@ -120,9 +120,9 @@ actions:
          set on_hand = i.on_hand + l.qty,
              incoming = greatest(i.incoming - l.qty, 0),
              updated_at = now()
-        from purchase_order_lines l
+        from (select item_id, sum(qty) as qty from purchase_order_lines
+               where purchase_order_id = :id group by item_id) l
        where l.item_id = i.id
-         and l.purchase_order_id = :id
          and (select status from purchase_orders where id = :id) <> 'received';
       update purchase_order_lines set received_qty = qty where purchase_order_id = :id;
       update purchase_orders set status = 'received', updated_at = now() where id = :id and status <> 'received'

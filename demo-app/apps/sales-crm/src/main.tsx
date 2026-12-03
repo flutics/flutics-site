@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { App, Avatar, Button, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -77,6 +77,10 @@ export default function SalesCRM() {
 
   const rows = deals.rows as Deal[];
   const total = rows.length ? Number(rows[0].total) : 0;
+  // A delete or edit can empty the last page; keyed on data so stale rows never trigger it.
+  useEffect(() => {
+    if (deals.data && !rows.length && page > 1) setPage(page - 1);
+  }, [deals.data]);
 
   const open = (d: Deal | 'new') => {
     setEditing(d);

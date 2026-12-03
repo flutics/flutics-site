@@ -42,7 +42,7 @@ Create **two** Pages projects from this repository. Do not start a deploy until 
 - Build output directory: `site-output/demo`
 - Custom domain: `demo.flutics.com`
 
-Root directory: repository root (leave empty). Node version: 20 or newer.
+Root directory: repository root (leave empty). Node version: 22.18 or newer (the build imports TypeScript directly; `.node-version` pins it).
 
 Other hosts, not part of this repo: `docs.flutics.com` (documentation), `login.flutics.com` (sign-in), and `https://<org>.flutics.com` for each organization (MCP at `https://<org>.flutics.com/mcp`).
 
