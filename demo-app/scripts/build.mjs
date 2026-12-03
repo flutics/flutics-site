@@ -1,0 +1,89 @@
+// Assembles the static demo: the vendored Flutics shell and toolchain, the in-browser backend, and the sample apps.
+import { build } from 'esbuild';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { SLUGS, loadApp } from './apps.mjs';
+import { APP_IDS } from '../backend/seed.ts';
+
+const path = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
+const out = path('../site-output/demo');
+const apps = SLUGS.map(loadApp);
+const esbuild = { bundle: true, minify: true, target: 'es2022', legalComments: 'none', logLevel: 'warning' };
+
+function replace(html, find, value) {
+  if (!html.includes(find)) throw new Error(`shell index.html no longer contains ${find}`);
+  return html.replace(find, () => value);
+}
+
+rmSync(out, { recursive: true, force: true });
+cpSync(path('shell/web'), out, { recursive: true });
+cpSync(path('shell/tc'), `${out}/tc`, { recursive: true });
+cpSync(path('public'), out, { recursive: true });
+
+const backend = await build({
+  ...esbuild,
+  entryPoints: [path('backend/browser.ts')],
+  format: 'iife',
+  entryNames: 'backend-[hash]',
+  outdir: `${out}/assets`,
+  define: { __APPS__: JSON.stringify(apps) },
+  metafile: true,
+});
+const script = `<script src="/${Object.keys(backend.metafile.outputs)[0].replace(/^.*?(?=assets\/)/, '')}"></script>`;
+
+let shell = readFileSync(`${out}/index.html`, 'utf8');
+shell = replace(shell, '<title>Flutics</title>', `<title>Flutics demo</title>\n    ${script}\n    <style>${readFileSync(path('backend/bar.css'), 'utf8')}</style>`);
+shell = replace(
+  shell,
+  '<div id="root"></div>',
+  `<div class="demo-bar"><a href="/"><img src="/favicon.svg" width="18" height="18" alt="">Flutics demo</a><span id="demo-note" role="status"></span><button id="demo-reset" type="button">Reset demo</button></div>
+    <div id="root"></div>`,
+);
+writeFileSync(`${out}/index.html`, shell);
+
+const external = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', 'antd', '@ant-design/icons', 'dayjs', '@flutics/sdk'];
+for (const app of apps) {
+  const tc = `/tc/${app.toolchain}`;
+  const dir = `${out}/apps/${app.slug}`;
+  mkdirSync(`${dir}/v/${app.version}`, { recursive: true });
+  await build({ ...esbuild, entryPoints: [path(`apps/${app.slug}/src/main.tsx`)], format: 'esm', jsx: 'automatic', external, outfile: `${dir}/v/${app.version}/app.js` });
+  const files = { 'react/jsx-runtime': 'react-jsx-runtime', 'react-dom/client': 'react-dom-client', '@ant-design/icons': 'icons', '@flutics/sdk': 'sdk' };
+  const imports = Object.fromEntries(external.map((name) => [name, `${tc}/${files[name] ?? name}.js`]));
+  const config = {
+    app: app.slug,
+    app_id: APP_IDS[app.slug],
+    name: app.name,
+    version: app.version,
+    toolchain: app.toolchain,
+    bundle: `/apps/${app.slug}/v/${app.version}/app.js`,
+    api: `/api/v1/rt/apps/${APP_IDS[app.slug]}`,
+    shell: '',
+  };
+  writeFileSync(
+    `${dir}/index.html`,
+    `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${app.name}</title>
+<link rel="stylesheet" href="${tc}/host.css">
+<script type="importmap">${JSON.stringify({ imports })}</script>
+<script type="application/json" id="flutics-config">${JSON.stringify(config).replace(/</g, '\\u003c')}</script>
+<script>
+// A static build cannot know its origin ahead of time.
+var el = document.getElementById('flutics-config');
+var cfg = JSON.parse(el.textContent);
+cfg.shell = location.origin;
+cfg.api = location.origin + cfg.api;
+el.textContent = JSON.stringify(cfg);
+</script>
+${script}
+<script type="module" src="${tc}/host.js"></script>
+</head>
+<body><div id="root"></div></body>
+</html>
+`,
+  );
+}
+console.log(`demo → ${out}`);

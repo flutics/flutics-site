@@ -1,16 +1,16 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "skipLibCheck": true,
     "moduleResolution": "bundler",
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
     "jsx": "react-jsx",
     "strict": true,
-    "noEmit": true,
-    "resolveJsonModule": true
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "include": ["src", "apps"]
+  "include": ["backend", "apps", "test", "env.d.ts"]
 }
