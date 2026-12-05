@@ -34,7 +34,7 @@ const APPS = [
     text: 'Billed and paid amounts sit next to the sale, so finance and sales read the same numbers.',
     points: ['Invoice all or part of an order', 'Installments and recorded payments', 'Your company’s currency and formats'],
     image: '/screens/billing.png',
-    alt: 'Billing app listing invoices with customer, status, total and amount paid',
+    alt: 'Billing app showing one invoice with its lines and installment payments',
   },
 ];
 
@@ -301,7 +301,7 @@ export function LandingPage() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="resources-title">Resources for technical teams.</h2>
-              <p className="lead">Try the demo and read its source today. Guides aren’t public yet, so ask and we’ll send what you need.</p>
+              <p className="lead">Try the demo and read the source of this site today. Guides aren’t public yet, so ask and we’ll send what you need.</p>
             </div>
             <ul className="res-list">
               <li>
@@ -313,8 +313,8 @@ export function LandingPage() {
               </li>
               <li>
                 <a href={REPO_URL}>
-                  <strong>Website and demo source</strong>
-                  <span>The public GitHub repository behind this site.</span>
+                  <strong>Website source</strong>
+                  <span>This site, the sample apps and the in-browser demo backend. The Flutics shell is included only as a build.</span>
                   <em>View on GitHub</em>
                 </a>
               </li>
