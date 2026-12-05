@@ -11,7 +11,7 @@
     "build:demo": "npm --prefix demo-app install && npm --prefix demo-app run build",
     "preview": "node scripts/serve.mjs site-output/www 4173",
     "preview:demo": "node scripts/serve.mjs site-output/demo 4174",
-    "test": "node --test scripts/add-demo.test.mjs"
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
