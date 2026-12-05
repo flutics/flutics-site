@@ -52,7 +52,7 @@ export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string
           </label>
           <label>
             Work email
-            <input name="email" type="email" autoComplete="email" maxLength={200} pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="An address like name@company.com" required />
+            <input name="email" type="email" autoComplete="email" maxLength={200} pattern="[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+" title="An address like name@company.com" required />
           </label>
           <label>
             Company <span>(optional)</span>
