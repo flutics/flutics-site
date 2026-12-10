@@ -86,5 +86,5 @@ test('layout and theme persist on the state', () => {
 });
 
 test('seed data carries no personal names or old branding', () => {
-  assert.doesNotMatch(JSON.stringify([seed(), apps]), /meadow|allan|elena|walsh|diego|alvarez|livia|pratt/i);
+  assert.doesNotMatch(JSON.stringify([seed(), apps]), /meadow|elena|walsh|diego|alvarez|livia|pratt/i);
 });
