@@ -89,7 +89,12 @@ export function LandingPage() {
   useEffect(() => {
     const raw = window.location.hash;
     if (!raw || raw.length < 2) return;
-    const id = decodeURIComponent(raw.slice(1));
+    let id = raw.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Malformed escape (e.g. /#%): fall back to the raw fragment.
+    }
     document.getElementById(id)?.scrollIntoView();
   }, []);
 

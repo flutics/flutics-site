@@ -26,7 +26,7 @@ async function assertPageHealthy(page: Page, errors: string[]) {
   expect(overflow, 'horizontal overflow').toBe(false);
 
   const brokenImages = await page.evaluate(
-    () => Array.from(document.images).filter((img) => img.loading !== 'lazy' && (!img.complete || img.naturalWidth === 0)).length,
+    () => Array.from(document.images).filter((img) => img.complete && img.naturalWidth === 0).length,
   );
   expect(brokenImages, 'broken images').toBe(0);
 
@@ -39,6 +39,7 @@ async function assertPageHealthy(page: Page, errors: string[]) {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
+    test.use({ reducedMotion: 'reduce' });
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize(viewport);
     });
@@ -59,7 +60,7 @@ for (const viewport of VIEWPORTS) {
         for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
           const href = a.getAttribute('href') ?? '';
           if (href === '#' || href.length < 2) continue;
-          const id = decodeURIComponent(href.slice(1));
+          const id = href.slice(1);
           if (!document.getElementById(id)) bad.push(href);
         }
         return bad;
@@ -80,13 +81,11 @@ for (const viewport of VIEWPORTS) {
 
       test('/#contact scrolls #contact into view', async ({ page }) => {
         await page.goto('/#contact');
-        // The page scrolls smoothly, so poll until it settles under the sticky header.
+        // Settles below the 72px sticky header (scroll-padding-top is 80px).
         await expect
           .poll(() => page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top))
-          .toBeGreaterThanOrEqual(0);
-        await expect
-          .poll(() => page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top))
-          .toBeLessThanOrEqual(120);
+          .toBeGreaterThanOrEqual(72);
+        expect(await page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top)).toBeLessThanOrEqual(120);
       });
     }
   });

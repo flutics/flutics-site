@@ -22,7 +22,7 @@ npm run dev:demo     # demo,      http://127.0.0.1:5174
 npm run build
 npm run preview      # marketing build, :4173
 npm run preview:demo # demo build,      :4174
-npm run test:e2e     # Playwright smoke tests (needs `npm run build` first)
+npm run test:e2e     # Playwright smoke tests (needs `npm run build` and `npx playwright install chromium` first)
 ```
 
 Unknown paths must fall back to `index.html` (SPA). `public/_redirects` and `public/_headers` are copied into each build for Cloudflare Pages.
