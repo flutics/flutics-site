@@ -1,19 +1,36 @@
 import { useEffect, useState } from 'react';
 import { Brand } from '../brand/Logo';
-import { CONTACT_EMAIL, DEMO_URL, LOGIN_URL, REPO_URL } from '../config';
+import {
+  CONTACT_EMAIL,
+  DEMO_URL,
+  LOGIN_URL,
+  MARKETPLACE_URL,
+  PUBLISHER_URL,
+  REPO_URL,
+} from '../config';
 import { Contact, TOPICS } from './Contact';
 
 const LINKS = [
   ['#apps', 'Apps'],
   ['#ai', 'AI assistants'],
   ['#platform', 'Platform'],
+  ['#marketplace', 'Marketplace'],
   ['#resources', 'Resources'],
   ['#contact', 'Contact'],
 ];
 
+const SUITE_MODULES = [
+  { name: 'Command Center', text: 'See orders, stock and cash in one place.' },
+  { name: 'Sales', text: 'Companies, contacts, deals, quotes and orders.' },
+  { name: 'Billing', text: 'Invoices and payments tied to the sale.' },
+  { name: 'Inventory', text: 'Stock, reservations and purchase orders.' },
+  { name: 'Inbox', text: 'Customer email next to the record it belongs to.' },
+  { name: 'Import', text: 'Bring in spreadsheets and other sources safely.' },
+];
+
 const APPS = [
   {
-    name: 'Sales and CRM',
+    name: 'Sales',
     title: 'From first contact to a delivered order.',
     text: 'Keep companies, contacts and the pipeline together, so anyone can answer a customer without asking around.',
     points: ['Deals by stage, amount and owner', 'Catalog, quotes and orders', 'Order status that follows the real work'],
@@ -21,7 +38,7 @@ const APPS = [
     alt: 'Sales app listing deals with company, stage, amount and owner',
   },
   {
-    name: 'Inventory and purchasing',
+    name: 'Inventory',
     title: 'Know what is short before it stops an order.',
     text: 'See what you can really promise: stock on hand minus what is already reserved.',
     points: ['One alert per item, with no duplicates', 'Purchase drafts for the preferred supplier, approved by a person', 'Received goods update stock'],
@@ -67,7 +84,7 @@ export function LandingPage() {
           <a className="brand" href="#top" onClick={() => setOpen(false)} aria-label="Flutics home">
             <Brand />
           </a>
-          <nav className="lnav-links" aria-label="Page">
+          <nav className="lnav-links" id="lnav-menu" aria-label="Page">
             {LINKS.map(([href, label]) => (
               <a key={href} href={href} onClick={() => setOpen(false)}>
                 {label}
@@ -75,12 +92,21 @@ export function LandingPage() {
             ))}
           </nav>
           <div className="lnav-cta">
-            <a className="signin" href={LOGIN_URL}>Sign in</a>
+            <a className="signin" href={LOGIN_URL}>
+              Sign in
+            </a>
             <a className="btn primary" href={DEMO_URL} onClick={() => setOpen(false)}>
               Live demo
             </a>
           </div>
-          <button className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <button
+            type="button"
+            className="menu-btn"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            aria-controls="lnav-menu"
+            onClick={() => setOpen((v) => !v)}
+          >
             <span />
             <span />
             <span />
@@ -94,8 +120,8 @@ export function LandingPage() {
             <div className="hero-copy">
               <h1 id="hero-title">Your company’s digital hub.</h1>
               <p className="lead">
-                Run sales, stock, billing and the rest of your daily work in one place, with AI that helps your team find
-                answers and get things done.
+                The Business Suite covers order-to-cash in one workspace: sales, stock, billing and the handoffs in
+                between, with AI that helps your team find answers and get things done.
               </p>
               <div className="hero-cta">
                 <a className="btn on-dark" href={DEMO_URL}>
@@ -112,7 +138,7 @@ export function LandingPage() {
                 src="/screens/workspace.png"
                 width={1600}
                 height={900}
-                alt="Flutics workspace home with the app menu and the Sales CRM, Inventory and Billing apps"
+                alt="Flutics workspace home with the app menu and Sales, Inventory and Billing apps"
               />
             </div>
           </div>
@@ -123,7 +149,7 @@ export function LandingPage() {
             <div className="section-head">
               <h2 id="problems-title">The work is already happening. It just isn’t in one system.</h2>
               <p className="lead">
-                Most teams already have a CRM, a stock spreadsheet and a billing tool. The cost is the gap between them —
+                Most teams already have a CRM, a stock spreadsheet and a billing tool. The cost is the gap between them,
                 and the work that only a person can copy across.
               </p>
             </div>
@@ -156,12 +182,24 @@ export function LandingPage() {
         <section className="section alt" id="apps" aria-labelledby="apps-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="apps-title">Sales, inventory and billing that work as a set.</h2>
+              <h2 id="apps-title">Business Suite: order-to-cash in one place.</h2>
               <p className="lead">
-                Everyone signs in once and finds their apps in one menu. Start with one app and add the others when you
-                need them. Pictures show the browser demo, with a fictional company and only part of what the apps do.
+                Six modules share the same sign-in and records. Turn on what you need; they read and update the same
+                orders, stock and invoices.
               </p>
             </div>
+            <ul className="suite-grid">
+              {SUITE_MODULES.map((m) => (
+                <li key={m.name} className="suite-module">
+                  <h3>{m.name}</h3>
+                  <p>{m.text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="demo-note">
+              Screenshots below are from the browser demo. It includes Sales, Inventory and Billing only, not Command
+              Center, Inbox or Import.
+            </p>
             {APPS.map((app) => (
               <article className="app-row" key={app.name}>
                 <div>
@@ -273,8 +311,7 @@ export function LandingPage() {
                 <h3>Self-host with Docker</h3>
                 <p>
                   A Go server and Postgres, typically one container in front of your database. There is no per-seat fee
-                  to self-host. Hosted Flutics
-                  Cloud is being planned; prices are not published yet.
+                  to self-host. Hosted Flutics Cloud is being planned.
                 </p>
               </article>
               <article className="card tech-item">
@@ -297,7 +334,35 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="section" id="resources" aria-labelledby="resources-title">
+        <section className="section" id="marketplace" aria-labelledby="marketplace-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="marketplace-title">More apps when you need them.</h2>
+              <p className="lead">
+                Install from the Marketplace or publish your own. Business Suite modules are separate from community
+                and partner apps.
+              </p>
+            </div>
+            <div className="dev-cards">
+              <article className="card dev-card">
+                <h3>Marketplace</h3>
+                <p>Find and install apps for your workspace.</p>
+                <a className="btn ghost" href={MARKETPLACE_URL}>
+                  Browse the Marketplace
+                </a>
+              </article>
+              <article className="card dev-card">
+                <h3>Publisher</h3>
+                <p>Publish an app for organizations that use Flutics.</p>
+                <a className="btn ghost" href={PUBLISHER_URL}>
+                  Publish an app
+                </a>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="section alt" id="resources" aria-labelledby="resources-title">
           <div className="wrap">
             <div className="section-head">
               <h2 id="resources-title">Resources for technical teams.</h2>
@@ -307,7 +372,7 @@ export function LandingPage() {
               <li>
                 <a href={DEMO_URL}>
                   <strong>Live demo</strong>
-                  <span>The workspace and three apps, running in your browser.</span>
+                  <span>The workspace with Sales, Inventory and Billing, running in your browser.</span>
                   <em>Open demo</em>
                 </a>
               </li>
@@ -337,7 +402,7 @@ export function LandingPage() {
           <div className="wrap">
             <h2 id="cta-title">Look around a sample company.</h2>
             <p className="lead">
-              Browse the sales, inventory and billing apps, change records, and reset whenever you want a clean sample
+              Browse Sales, Inventory and Billing in the demo, change records, and reset whenever you want a clean sample
               again.
             </p>
             <div className="hero-cta">
@@ -362,12 +427,14 @@ export function LandingPage() {
               <p className="fine">Your company’s digital hub for daily work, answers and AI help.</p>
             </div>
             <nav aria-label="Footer">
-              {LINKS.map(([href, label]) => (
+              {LINKS.filter(([href]) => href !== '#marketplace').map(([href, label]) => (
                 <a key={href} href={href}>
                   {label}
                 </a>
               ))}
               <a href={DEMO_URL}>Live demo</a>
+              <a href={MARKETPLACE_URL}>Marketplace</a>
+              <a href={PUBLISHER_URL}>Publisher</a>
               <a href={LOGIN_URL}>Sign in</a>
               <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
             </nav>
