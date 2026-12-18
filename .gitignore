@@ -4,3 +4,5 @@ site-output
 .DS_Store
 demo-app/node_modules
 flutics-demo.zip
+test-results
+playwright-report
