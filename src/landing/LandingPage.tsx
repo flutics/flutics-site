@@ -62,8 +62,6 @@ const GUIDES = [
   { name: 'MCP connection', text: 'Connect ChatGPT, Claude, Grok or your own agent.', topic: TOPICS[3] },
 ];
 
-const EXT_LINK = { rel: 'noopener noreferrer', target: '_blank' as const };
-
 export function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -122,7 +120,7 @@ export function LandingPage() {
             <div className="hero-copy">
               <h1 id="hero-title">Your company’s digital hub.</h1>
               <p className="lead">
-                The Business Suite covers order to cash in one workspace: sales, stock, billing and the handoffs in
+                The Business Suite covers order-to-cash in one workspace: sales, stock, billing and the handoffs in
                 between, with AI that helps your team find answers and get things done.
               </p>
               <div className="hero-cta">
@@ -184,7 +182,7 @@ export function LandingPage() {
         <section className="section alt" id="apps" aria-labelledby="apps-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="apps-title">Business Suite: order to cash in one place.</h2>
+              <h2 id="apps-title">Business Suite: order-to-cash in one place.</h2>
               <p className="lead">
                 Six modules share the same sign-in and records. Turn on what you need; they read and update the same
                 orders, stock and invoices.
@@ -349,14 +347,14 @@ export function LandingPage() {
               <article className="card dev-card">
                 <h3>Marketplace</h3>
                 <p>Find and install apps for your workspace.</p>
-                <a className="btn ghost" href={MARKETPLACE_URL} {...EXT_LINK}>
+                <a className="btn ghost" href={MARKETPLACE_URL}>
                   Browse the Marketplace
                 </a>
               </article>
               <article className="card dev-card">
                 <h3>Publisher</h3>
-                <p>Ship an app manifest and UI to organizations that use Flutics.</p>
-                <a className="btn ghost" href={PUBLISHER_URL} {...EXT_LINK}>
+                <p>Publish an app for organizations that use Flutics.</p>
+                <a className="btn ghost" href={PUBLISHER_URL}>
                   Publish an app
                 </a>
               </article>
@@ -379,7 +377,7 @@ export function LandingPage() {
                 </a>
               </li>
               <li>
-                <a href={REPO_URL} {...EXT_LINK}>
+                <a href={REPO_URL}>
                   <strong>Website source</strong>
                   <span>This site, the sample apps and the in-browser demo backend. The Flutics shell is included only as a build.</span>
                   <em>View on GitHub</em>
@@ -429,18 +427,14 @@ export function LandingPage() {
               <p className="fine">Your company’s digital hub for daily work, answers and AI help.</p>
             </div>
             <nav aria-label="Footer">
-              {LINKS.map(([href, label]) => (
+              {LINKS.filter(([href]) => href !== '#marketplace').map(([href, label]) => (
                 <a key={href} href={href}>
                   {label}
                 </a>
               ))}
               <a href={DEMO_URL}>Live demo</a>
-              <a href={MARKETPLACE_URL} {...EXT_LINK}>
-                Marketplace
-              </a>
-              <a href={PUBLISHER_URL} {...EXT_LINK}>
-                Publisher
-              </a>
+              <a href={MARKETPLACE_URL}>Marketplace</a>
+              <a href={PUBLISHER_URL}>Publisher</a>
               <a href={LOGIN_URL}>Sign in</a>
               <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
             </nav>

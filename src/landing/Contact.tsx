@@ -33,7 +33,7 @@ export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string
   };
 
   return (
-    <section className="section alt" id="contact" aria-labelledby="contact-title">
+    <section className="section" id="contact" aria-labelledby="contact-title">
       <div className="wrap split">
         <div>
           <h2 id="contact-title">Talk to us about your company.</h2>

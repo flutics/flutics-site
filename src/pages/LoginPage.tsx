@@ -5,7 +5,7 @@ import { DEMO_URL } from '../config';
 import './login.css';
 
 const HUB: [title: string, text: string][] = [
-  ['Run daily work', 'Business Suite covers order to cash: sales, stock, billing and the steps between.'],
+  ['Run daily work', 'Business Suite covers order-to-cash: sales, stock, billing and the steps between.'],
   ['See what’s happening', 'Live numbers for your team, without copying them into spreadsheets.'],
   ['Put AI to work', 'Assistants can look things up and take action, with the same permissions as you.'],
 ];

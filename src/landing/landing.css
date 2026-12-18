@@ -110,6 +110,7 @@ p { margin: 0; }
   .lnav.open .lnav-links a { padding: 10px 4px; min-height: 44px; display: flex; align-items: center; }
   .lnav.open .lnav-cta { padding-bottom: 8px; }
   .lnav.open .lnav-cta .signin { min-height: 44px; }
+  .lnav .btn { min-height: 44px; }
   .menu-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-left: auto; }
 }
 
@@ -241,10 +242,19 @@ p { margin: 0; }
 
 .lfoot { padding: 48px 0 32px; border-top: 1px solid var(--line); font-size: 14px; background: #fff; }
 .lfoot-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; }
-.lfoot nav { display: flex; flex-direction: column; gap: 8px; }
+.lfoot nav {
+  display: flex; flex-wrap: wrap; flex-direction: row; gap: 8px 24px;
+  max-width: 520px; justify-content: flex-end;
+}
 .lfoot nav a {
   color: var(--muted); text-decoration: none;
-  padding: 6px 0; min-height: 44px; display: inline-flex; align-items: center;
+  padding: 4px 0; display: inline-flex; align-items: center;
+}
+@media (min-width: 980px) {
+  .lfoot nav { column-gap: 28px; row-gap: 6px; }
+}
+@media (pointer: coarse) {
+  .lfoot nav a { min-height: 44px; padding: 6px 0; }
 }
 .lfoot nav a:hover { color: var(--teal); }
 .lfoot .fine { color: var(--muted); font-size: 13px; margin-top: 10px; max-width: 420px; }
