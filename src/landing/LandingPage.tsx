@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Brand } from '../brand/Logo';
 import {
   CONTACT_EMAIL,
@@ -66,12 +66,31 @@ export function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState(TOPICS[0]);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      menuBtnRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  useEffect(() => {
+    const raw = window.location.hash;
+    if (!raw || raw.length < 2) return;
+    const id = decodeURIComponent(raw.slice(1));
+    document.getElementById(id)?.scrollIntoView();
   }, []);
 
   return (
@@ -100,6 +119,7 @@ export function LandingPage() {
             </a>
           </div>
           <button
+            ref={menuBtnRef}
             type="button"
             className="menu-btn"
             aria-label={open ? 'Close menu' : 'Open menu'}
