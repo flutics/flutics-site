@@ -5,7 +5,7 @@ import { DEMO_URL } from '../config';
 import './login.css';
 
 const HUB: [title: string, text: string][] = [
-  ['Run daily work', 'Sales, stock and billing in one place, working from the same records.'],
+  ['Run daily work', 'Business Suite covers order to cash: sales, stock, billing and the steps between.'],
   ['See what’s happening', 'Live numbers for your team, without copying them into spreadsheets.'],
   ['Put AI to work', 'Assistants can look things up and take action, with the same permissions as you.'],
 ];
@@ -53,7 +53,7 @@ export function LoginPage() {
 
       <aside className="lg-side" aria-labelledby="lg-pitch">
         <h2 id="lg-pitch">Your company’s digital hub.</h2>
-        <p>An AI-first place to run operations and understand your business.</p>
+        <p>One workspace for operations, shared records, and AI that uses your permissions.</p>
         <ul>
           {HUB.map(([title, text]) => (
             <li key={title}>

@@ -58,7 +58,7 @@ The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys wit
 
 ## Demo
 
-The demo at [flutics.com/demo](https://flutics.com/demo) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with three apps: Sales CRM, Inventory and Billing.
+The demo at [flutics.com/demo](https://flutics.com/demo) (same build as [demo.flutics.com](https://demo.flutics.com)) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with three Business Suite apps: Sales, Inventory and Billing. The full suite also includes Command Center, Inbox and Import on hosted Flutics.
 
 | Path | What it is |
 |---|---|
@@ -78,4 +78,4 @@ It is not a hosted Flutics server. There is no real session, SSO, row-level secu
 
 ## Copy rules
 
-English (en-US) throughout. Lead with product value in plain language (Flutics is the company’s digital hub); keep implementation detail to the AI developer example, Platform and Resources. No prices, testimonials, or customer logos. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.
+English (en-US) throughout. Lead with product value in plain language (Flutics is the company’s digital hub; Business Suite is the order-to-cash core). Keep implementation detail to the AI developer example, Platform and Resources. Say honestly that the browser demo includes only Sales, Inventory and Billing. Marketplace and Publisher URLs live in `src/config.ts`. No prices, testimonials, or customer logos. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.
