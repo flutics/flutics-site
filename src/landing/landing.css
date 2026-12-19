@@ -6,12 +6,12 @@
   --mint-pale: #d9f7ec;
   --canvas: #f7faf9;
   --ink: #102d2c;
-  --muted: #58706c;
+  --muted: #4a635f;
   --line: #dce8e3;
   --card: #ffffff;
   --hero: #0b3d2e;
   --hero-fg: #f7faf9;
-  --hero-muted: #c5ddd6;
+  --hero-muted: #b5d5cb;
   --font: 'Manrope', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --max: 1160px;
   --radius: 20px;
@@ -118,7 +118,7 @@ p { margin: 0; }
 .hero .lead { color: var(--hero-muted); margin-top: 22px; max-width: 640px; }
 .hero-copy { max-width: 780px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.hero-note { margin-top: 16px; color: #9fbfb5; font-size: 13px; }
+.hero-note { margin-top: 16px; color: #a8c9be; font-size: 13px; }
 .hero-frame {
   margin: 56px 0 0;
   border: 1px solid #15483b;

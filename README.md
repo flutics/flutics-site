@@ -25,7 +25,7 @@ npm run preview:demo # demo build,      :4174
 npm run test:e2e     # Playwright smoke tests (needs `npm run build` and `npx playwright install chromium` first)
 ```
 
-Unknown paths must fall back to `index.html` (SPA). `public/_redirects` and `public/_headers` are copied into each build for Cloudflare Pages.
+Unknown paths must fall back to `index.html` (SPA). `public/_redirects` and `public/_headers` are copied into each build for Cloudflare Pages. `public/robots.txt`, `public/sitemap.xml`, and `public/manifest.webmanifest` are served as static files (Cloudflare and `scripts/serve.mjs` resolve them before the SPA fallback).
 
 ## Cloudflare Pages (two projects, same repo)
 

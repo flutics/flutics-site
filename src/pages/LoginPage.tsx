@@ -16,8 +16,13 @@ export function LoginPage() {
   useEffect(() => {
     const previous = document.title;
     document.title = 'Sign in · Flutics';
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex';
+    document.head.appendChild(robots);
     return () => {
       document.title = previous;
+      robots.remove();
     };
   }, []);
   return (

@@ -20,12 +20,12 @@ const LINKS = [
 ];
 
 const SUITE_MODULES = [
-  { name: 'Command Center', text: 'See orders, stock and cash in one place.' },
-  { name: 'Sales', text: 'Companies, contacts, deals, quotes and orders.' },
-  { name: 'Billing', text: 'Invoices and payments tied to the sale.' },
-  { name: 'Inventory', text: 'Stock, reservations and purchase orders.' },
+  { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard.' },
+  { name: 'Sales & CRM', text: 'Companies, contacts, deals, quotes and orders. Export lists to Excel-ready CSV.' },
+  { name: 'Billing', text: 'Invoices and payments on the sale. PDF, print, and list CSV export.' },
+  { name: 'Inventory', text: 'Stock, reservations and purchase orders. Export lists to Excel-ready CSV.' },
   { name: 'Inbox', text: 'Customer email next to the record it belongs to.' },
-  { name: 'Import', text: 'Bring in spreadsheets and other sources safely.' },
+  { name: 'Import', text: 'Spreadsheets and Dolibarr CSV import. Bring data in safely.' },
 ];
 
 const APPS = [
@@ -108,7 +108,7 @@ export function LandingPage() {
           <a className="brand" href="#top" onClick={() => setOpen(false)} aria-label="Flutics home">
             <Brand />
           </a>
-          <nav className="lnav-links" id="lnav-menu" aria-label="Page">
+          <nav className="lnav-links" id="lnav-menu" aria-label="Primary">
             {LINKS.map(([href, label]) => (
               <a key={href} href={href} onClick={() => setOpen(false)}>
                 {label}
