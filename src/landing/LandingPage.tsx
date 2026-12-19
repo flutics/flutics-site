@@ -29,7 +29,7 @@ const SUITE_MODULES = [
   },
   { name: 'Shipping', text: 'Shipments and delivery status on the order.' },
   { name: 'Production', text: 'Build and assembly work tied to orders and stock.' },
-  { name: 'Inbox', text: 'Customer email next to the record it belongs to.' },
+  { name: 'Inbox', text: 'Customer conversations next to the record they belong to.' },
   { name: 'Import', text: 'Spreadsheets and Dolibarr CSV import. Bring data in safely.' },
   { name: 'Roadmap', text: 'Plans and priorities, kept next to the work.' },
 ];
@@ -215,8 +215,8 @@ export function LandingPage() {
             <div className="section-head">
               <h2 id="apps-title">Business Suite: order-to-cash in one place.</h2>
               <p className="lead">
-                Nine modules share the same sign-in and records. Turn on what you need; they read and update the same
-                orders, stock and invoices. Access follows workspace groups and permissions.
+                The modules share the same sign-in and records. Turn on what you need; sales, stock and billing read and
+                update the same orders and invoices. Access follows workspace groups and permissions.
               </p>
             </div>
             <ul className="suite-grid">
