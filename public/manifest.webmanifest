@@ -1,0 +1,15 @@
+{
+  "name": "Flutics",
+  "short_name": "Flutics",
+  "theme_color": "#0b3d2e",
+  "background_color": "#f7faf9",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

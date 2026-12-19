@@ -37,6 +37,58 @@ async function assertPageHealthy(page: Page, errors: string[]) {
   expect(errors).toEqual([]);
 }
 
+async function assertInteractiveNames(page: Page) {
+  const unnamed = await page.evaluate(() => {
+    const accName = (el: Element): string => {
+      const labelledby = el.getAttribute('aria-labelledby');
+      if (labelledby) {
+        return labelledby
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+          .join(' ')
+          .trim();
+      }
+      const aria = el.getAttribute('aria-label')?.trim();
+      if (aria) return aria;
+      const title = el.getAttribute('title')?.trim();
+      if (title) return title;
+      if (el instanceof HTMLInputElement && el.type === 'image') {
+        return el.alt.trim();
+      }
+      return (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    };
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('a, button')) {
+      if (el.closest('[hidden]')) continue;
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      if (!accName(el)) bad.push(el.outerHTML.slice(0, 120));
+    }
+    return bad;
+  });
+  expect(unnamed, 'links/buttons without accessible names').toEqual([]);
+}
+
+async function assertHeadOnHome(page: Page) {
+  await expect(page).toHaveTitle(/.+/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://flutics.com/');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /.+/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /.+/);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+}
+
+async function assertOneH1(page: Page) {
+  await expect(page.locator('h1')).toHaveCount(1);
+}
+
+async function assertImagesHaveAlt(page: Page) {
+  const missing = await page.evaluate(() =>
+    [...document.images].filter((img) => !(img.getAttribute('alt') ?? '').trim()).map((img) => img.src),
+  );
+  expect(missing, 'images missing alt').toEqual([]);
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ reducedMotion: 'reduce' });
@@ -52,6 +104,27 @@ for (const viewport of VIEWPORTS) {
         await assertPageHealthy(page, errors);
       });
     }
+
+    test('home document head, landmarks, and suite copy', async ({ page }) => {
+      await page.goto('/');
+      await assertHeadOnHome(page);
+      await assertOneH1(page);
+      await assertImagesHaveAlt(page);
+      await assertInteractiveNames(page);
+      const suite = page.locator('#apps');
+      await expect(suite).toContainText(/Dolibarr/i);
+      await expect(suite).toContainText(/PDF/i);
+      await expect(suite).toContainText(/CSV/i);
+    });
+
+    test('/login document head and noindex', async ({ page }) => {
+      await page.goto('/login');
+      await expect(page).toHaveTitle(/Flutics/);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+      await assertOneH1(page);
+      await assertImagesHaveAlt(page);
+      await assertInteractiveNames(page);
+    });
 
     test('in-page # anchors on / resolve to ids', async ({ page }) => {
       await page.goto('/');
@@ -90,3 +163,39 @@ for (const viewport of VIEWPORTS) {
     }
   });
 }
+
+test('static robots.txt and sitemap.xml', async ({ request }) => {
+  const robots = await request.get('/robots.txt');
+  expect(robots.status()).toBe(200);
+  expect(robots.headers()['content-type'] ?? '').toMatch(/text\/plain/);
+  const robotsBody = await robots.text();
+  expect(robotsBody).toContain('Allow: /');
+  expect(robotsBody).toContain('Sitemap: https://flutics.com/sitemap.xml');
+  expect(robotsBody).not.toMatch(/<!doctype html/i);
+
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()['content-type'] ?? '').toMatch(/xml/);
+  const sitemapBody = await sitemap.text();
+  expect(sitemapBody).toContain('<loc>https://flutics.com/</loc>');
+  expect(sitemapBody).toContain('<loc>https://flutics.com/demo</loc>');
+  expect(sitemapBody).not.toMatch(/<!doctype html/i);
+});
+
+test('internal path links on / respond', async ({ page, request }) => {
+  await page.goto('/');
+  const hrefs = await page.evaluate(() => {
+    const paths = new Set<string>();
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')) {
+      const href = a.getAttribute('href') ?? '';
+      if (href.startsWith('/#') || href === '/') continue;
+      const path = href.split('#')[0];
+      if (path) paths.add(path);
+    }
+    return [...paths];
+  });
+  for (const path of hrefs) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBeLessThan(400);
+  }
+});
