@@ -23,9 +23,15 @@ const SUITE_MODULES = [
   { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard.' },
   { name: 'Sales & CRM', text: 'Companies, contacts, deals, quotes and orders. Export lists to Excel-ready CSV.' },
   { name: 'Billing', text: 'Invoices and payments on the sale. PDF, print, and list CSV export.' },
-  { name: 'Inventory', text: 'Stock, reservations and purchase orders. Export lists to Excel-ready CSV.' },
-  { name: 'Inbox', text: 'Customer email next to the record it belongs to.' },
+  {
+    name: 'Inventory & Purchasing',
+    text: 'Stock, reservations and purchase orders. Export lists to Excel-ready CSV.',
+  },
+  { name: 'Shipping', text: 'Shipments and delivery status on the order.' },
+  { name: 'Production', text: 'Build and assembly work tied to orders and stock.' },
+  { name: 'Inbox', text: 'Customer conversations next to the record they belong to.' },
   { name: 'Import', text: 'Spreadsheets and Dolibarr CSV import. Bring data in safely.' },
+  { name: 'Roadmap', text: 'Plans and priorities, kept next to the work.' },
 ];
 
 const APPS = [
@@ -209,8 +215,8 @@ export function LandingPage() {
             <div className="section-head">
               <h2 id="apps-title">Business Suite: order-to-cash in one place.</h2>
               <p className="lead">
-                Six modules share the same sign-in and records. Turn on what you need; they read and update the same
-                orders, stock and invoices.
+                The modules share the same sign-in and records. Turn on what you need; sales, stock and billing read and
+                update the same orders and invoices. Access follows workspace groups and permissions.
               </p>
             </div>
             <ul className="suite-grid">
@@ -222,8 +228,8 @@ export function LandingPage() {
               ))}
             </ul>
             <p className="demo-note">
-              Screenshots below are from the browser demo. It includes Sales, Inventory and Billing only, not Command
-              Center, Inbox or Import.
+              Screenshots below are from the browser demo. It includes Sales, Inventory and Billing only; the other
+              modules are not in the demo.
             </p>
             {APPS.map((app) => (
               <article className="app-row" key={app.name}>
