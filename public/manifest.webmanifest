@@ -3,6 +3,8 @@
   "short_name": "Flutics",
   "theme_color": "#0b3d2e",
   "background_color": "#f7faf9",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "icons": [
     {

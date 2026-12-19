@@ -184,6 +184,7 @@ test('static robots.txt and sitemap.xml', async ({ request }) => {
 
 test('internal path links on / respond', async ({ page, request }) => {
   await page.goto('/');
+  await page.locator('a[href^="/"]').first().waitFor({ state: 'attached' });
   const hrefs = await page.evaluate(() => {
     const paths = new Set<string>();
     for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')) {
@@ -194,6 +195,7 @@ test('internal path links on / respond', async ({ page, request }) => {
     }
     return [...paths];
   });
+  expect(hrefs).toContain('/demo');
   for (const path of hrefs) {
     const res = await request.get(path);
     expect(res.status(), path).toBeLessThan(400);
