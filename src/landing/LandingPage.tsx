@@ -21,16 +21,16 @@ const LINKS = [
 
 const SUITE_MODULES = [
   { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard.' },
-  { name: 'Sales & CRM', text: 'Companies, contacts, deals, quotes and orders. Export lists to Excel-ready CSV.' },
-  { name: 'Billing', text: 'Invoices and payments on the sale. PDF, print, and list CSV export.' },
+  { name: 'Sales & CRM', text: 'Companies, contacts, deals, quotes and orders. Export lists to Excel-safe CSV.' },
+  { name: 'Billing', text: 'Invoices and payments on the sale. Printable A4 PDF documents and Excel-safe CSV export.' },
   {
     name: 'Inventory & Purchasing',
-    text: 'Stock, reservations and purchase orders. Export lists to Excel-ready CSV.',
+    text: 'Stock, reservations and purchase orders. Export lists to Excel-safe CSV.',
   },
   { name: 'Shipping', text: 'Shipments and delivery status on the order.' },
   { name: 'Production', text: 'Build and assembly work tied to orders and stock.' },
   { name: 'Inbox', text: 'Customer conversations next to the record they belong to.' },
-  { name: 'Import', text: 'Spreadsheets and Dolibarr CSV import. Bring data in safely.' },
+  { name: 'Import', text: 'Spreadsheet import with Dolibarr CSV migration templates.' },
   { name: 'Roadmap', text: 'Plans and priorities, kept next to the work.' },
 ];
 
@@ -65,7 +65,7 @@ const APPS = [
 const GUIDES = [
   { name: 'Self-hosting', text: 'Run Flutics on your own server with Docker and Postgres.', topic: TOPICS[1] },
   { name: 'SDK and command-line tool', text: 'Build, preview and publish your own apps.', topic: TOPICS[2] },
-  { name: 'MCP connection', text: 'Connect ChatGPT, Claude, Grok or your own agent.', topic: TOPICS[3] },
+  { name: 'MCP connection', text: 'Connect Claude, ChatGPT or Cursor.', topic: TOPICS[3] },
 ];
 
 export function LandingPage() {
@@ -216,7 +216,7 @@ export function LandingPage() {
               <h2 id="apps-title">Business Suite: order-to-cash in one place.</h2>
               <p className="lead">
                 The modules share the same sign-in and records. Turn on what you need; sales, stock and billing read and
-                update the same orders and invoices. Access follows workspace groups and permissions.
+                update the same orders and invoices. Access is controlled by workspace groups and permissions.
               </p>
             </div>
             <ul className="suite-grid">
@@ -254,7 +254,7 @@ export function LandingPage() {
             <div>
               <h2 id="ai-title">AI that works with your team’s permissions.</h2>
               <p className="lead">
-                Connect ChatGPT, Claude or Grok and ask for what you need in everyday words. The browser demo doesn’t
+                Connect Claude, ChatGPT or Cursor and ask for what you need in everyday words. The browser demo doesn’t
                 include this connection.
               </p>
               <dl className="agent-list">
@@ -370,14 +370,14 @@ export function LandingPage() {
             <div className="section-head">
               <h2 id="marketplace-title">More apps when you need them.</h2>
               <p className="lead">
-                Install from the Marketplace or publish your own. Business Suite modules are separate from community
-                and partner apps.
+                Install from the Marketplace or publish your own, and update a whole bundle in one click. Business Suite
+                modules are separate from community and partner apps.
               </p>
             </div>
             <div className="dev-cards">
               <article className="card dev-card">
                 <h3>Marketplace</h3>
-                <p>Find and install apps for your workspace.</p>
+                <p>Find, install and update apps for your workspace.</p>
                 <a className="btn ghost" href={MARKETPLACE_URL}>
                   Browse the Marketplace
                 </a>
