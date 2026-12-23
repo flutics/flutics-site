@@ -1,0 +1,260 @@
+.docs-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 48px);
+  padding-top: 32px;
+  padding-bottom: 64px;
+  align-items: start;
+}
+
+.docs-badge {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--muted);
+  margin-right: auto;
+}
+
+.docs-nav .docs-top-links {
+  margin-right: 0;
+  margin-left: auto;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.docs-side-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.docs-side-list a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.docs-side-list a:hover {
+  color: var(--teal);
+  background: rgb(14 124 102 / 0.06);
+}
+
+.docs-side-list a.active {
+  color: var(--forest);
+  background: var(--mint-pale);
+}
+
+.docs-sidebar-mobile {
+  display: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  background: var(--card);
+}
+
+.docs-sidebar-mobile summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  list-style: none;
+}
+
+.docs-sidebar-mobile summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-sidebar-mobile .docs-side-list {
+  padding: 0 8px 12px;
+}
+
+.docs-main {
+  min-width: 0;
+  max-width: 720px;
+}
+
+.docs-prose h2 {
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  scroll-margin-top: 88px;
+}
+
+.docs-prose h2:first-of-type {
+  margin-top: 1.5rem;
+}
+
+.docs-prose p,
+.docs-prose ul,
+.docs-prose ol,
+.docs-prose dl {
+  margin: 0 0 1rem;
+  color: var(--ink);
+}
+
+.docs-prose ul,
+.docs-prose ol {
+  padding-left: 1.25rem;
+}
+
+.docs-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.docs-prose code {
+  font-size: 0.9em;
+  background: var(--mint-pale);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.docs-prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.docs-lead {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.code-block {
+  margin: 1.25rem 0;
+}
+
+.code-block .code-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.code-copy {
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.15);
+  color: #d7efe6;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.code-copy:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.docs-table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 480px;
+}
+
+.docs-table th,
+.docs-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.docs-table th {
+  background: var(--canvas);
+  font-weight: 750;
+}
+
+.docs-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.docs-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.docs-pager a {
+  text-decoration: none;
+  max-width: 45%;
+}
+
+.docs-pager-dir {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.docs-pager-title {
+  display: block;
+  font-weight: 750;
+  color: var(--teal);
+  margin-top: 4px;
+}
+
+.docs-pager-next {
+  text-align: right;
+  margin-left: auto;
+}
+
+@media (max-width: 860px) {
+  .docs-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .docs-sidebar {
+    position: static;
+    max-height: none;
+  }
+
+  .docs-side-desktop {
+    display: none;
+  }
+
+  .docs-sidebar-mobile {
+    display: block;
+  }
+
+  .docs-nav .docs-top-links {
+    display: none;
+  }
+
+  .docs-nav.open .docs-top-links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    order: 1;
+    width: 100%;
+    gap: 4px;
+    padding: 8px 0 16px;
+  }
+}

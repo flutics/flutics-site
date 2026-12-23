@@ -9,6 +9,8 @@ Two Vite + React apps in one repo:
 
 `npm run build` builds the demo and copies it into the site (`scripts/add-demo.mjs`). `npm run dev` serves the marketing site only; use `npm run dev:demo` for the demo. Do not deploy `site-output/` from this machine; connect the repo to Cloudflare Pages (see below).
 
+Developer docs are served at `/docs` (and `/docs/manifest`, `/docs/cross-app`, `/docs/cli`, `/docs/skills`); sources live in `src/docs/`.
+
 ## Contributing
 
 After clone, enable local checks: `git config core.hooksPath .githooks` (typechecks the site and demo-app and runs their tests).
@@ -45,7 +47,7 @@ Create **two** Pages projects from this repository. Do not start a deploy until 
 
 Root directory: repository root (leave empty). Node version: 22.18 or newer (the build imports TypeScript directly; `.node-version` pins it).
 
-Other hosts, not part of this repo: `docs.flutics.com` (documentation), `login.flutics.com` (sign-in), and `https://<org>.flutics.com` for each organization (MCP at `https://<org>.flutics.com/mcp`).
+Other hosts, not part of this repo: `login.flutics.com` (sign-in), and `https://<org>.flutics.com` for each organization (MCP at `https://<org>.flutics.com/mcp`).
 
 ## Contact form
 

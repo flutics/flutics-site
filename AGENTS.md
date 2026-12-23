@@ -27,6 +27,7 @@ Instructions for coding agents working in this repository.
 
 ```
 src/                 marketing site (Vite + React)
+src/docs/            in-site developer documentation (/docs)
 functions/api/       Cloudflare Pages Functions (e.g. contact form)
 demo-app/            browser demo shell + sample apps (inventory, sales, billing)
 scripts/             add-demo.mjs, serve.mjs, tests
