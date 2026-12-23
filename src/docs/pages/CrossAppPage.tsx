@@ -6,6 +6,7 @@ export function CrossAppPage() {
   usePageMeta(
     'Cross-app sharing — Flutics docs',
     'Versioned exports and imports, visibility, publish order, error strings, and app events.',
+    '/docs/cross-app',
   );
 
   return (

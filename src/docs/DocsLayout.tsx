@@ -31,7 +31,12 @@ export function DocsLayout() {
 
   useEffect(() => {
     if (location.hash) {
-      const id = decodeURIComponent(location.hash.slice(1));
+      let id = location.hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // Malformed escape: fall back to the raw fragment.
+      }
       document.getElementById(id)?.scrollIntoView();
       return;
     }

@@ -8,6 +8,7 @@ export function OverviewPage() {
   usePageMeta(
     'Overview & Quickstart — Flutics docs',
     'What a Flutics app is, how the platform runs manifests and React bundles, and how to publish with the flutics CLI.',
+    '/docs',
   );
 
   return (

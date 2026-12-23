@@ -8,6 +8,7 @@ export function SkillsPage() {
   usePageMeta(
     'Agent skills — Flutics docs',
     'Official Flutics agent skills for Claude Code, Cursor, and Codex, plus MCP for automated publish loops.',
+    '/docs/skills',
   );
 
   return (

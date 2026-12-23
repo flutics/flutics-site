@@ -61,6 +61,7 @@ export function ManifestPage() {
   usePageMeta(
     'Manifest & architecture — Flutics docs',
     'flutics.yaml structure: tables, RLS, queries, actions, schedules, agent access, and frontend SDK rules.',
+    '/docs/manifest',
   );
 
   return (

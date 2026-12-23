@@ -7,6 +7,7 @@ export function CliPage() {
   usePageMeta(
     'CLI & publishing — Flutics docs',
     'flutics CLI environment, commands, publish rules, bundles, MCP, service tokens, and troubleshooting.',
+    '/docs/cli',
   );
 
   return (

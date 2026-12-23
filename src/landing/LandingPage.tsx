@@ -94,7 +94,10 @@ export function LandingPage() {
 
   useEffect(() => {
     const raw = window.location.hash;
-    if (!raw || raw.length < 2) return;
+    if (!raw || raw.length < 2) {
+      window.scrollTo(0, 0); // SPA navigation from a scrolled docs page
+      return;
+    }
     let id = raw.slice(1);
     try {
       id = decodeURIComponent(id);
