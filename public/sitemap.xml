@@ -6,4 +6,19 @@
   <url>
     <loc>https://flutics.com/demo</loc>
   </url>
+  <url>
+    <loc>https://flutics.com/docs</loc>
+  </url>
+  <url>
+    <loc>https://flutics.com/docs/manifest</loc>
+  </url>
+  <url>
+    <loc>https://flutics.com/docs/cross-app</loc>
+  </url>
+  <url>
+    <loc>https://flutics.com/docs/cli</loc>
+  </url>
+  <url>
+    <loc>https://flutics.com/docs/skills</loc>
+  </url>
 </urlset>

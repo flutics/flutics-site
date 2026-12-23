@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const FORBIDDEN = /meadow|allan|brunstein|allanbr|app\.allanbr\.net/i;
-const ROUTES = ['/', '/login', '/demo', '/nope'] as const;
+const ROUTES = ['/', '/login', '/demo', '/docs', '/docs/manifest', '/docs/cross-app', '/docs/cli', '/docs/skills', '/nope'] as const;
+const DOC_ROUTES = ['/docs', '/docs/manifest', '/docs/cross-app', '/docs/cli', '/docs/skills'] as const;
 const VIEWPORTS = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -141,9 +142,45 @@ for (const viewport of VIEWPORTS) {
       expect(missing).toEqual([]);
     });
 
+    for (const route of DOC_ROUTES) {
+      test(`docs ${route} structure and code blocks`, async ({ page }) => {
+        const errors = trackErrors(page);
+        await page.goto(route);
+        await assertOneH1(page);
+        await expect(page.locator('nav[aria-label="Documentation"]')).toBeVisible();
+        await assertPageHealthy(page, errors);
+        const copies = page.locator('.code-block .code-copy');
+        const n = await copies.count();
+        expect(n).toBeGreaterThan(0);
+        for (let i = 0; i < n; i++) {
+          await expect(copies.nth(i)).toHaveAttribute('aria-label', /.+/);
+        }
+        const sidebarHrefs = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Documentation"] a[href^="/docs"]')].map(
+            (a) => a.getAttribute('href'),
+          ),
+        );
+        for (const href of sidebarHrefs) {
+          if (!href) continue;
+          const res = await page.request.get(href);
+          expect(res.status(), href).toBeLessThan(400);
+        }
+      });
+    }
+
     if (viewport.width === 390) {
       test('mobile menu closes on Escape and returns focus', async ({ page }) => {
         await page.goto('/');
+        const menu = page.locator('.menu-btn');
+        await menu.click();
+        await expect(page.locator('header.lnav')).toHaveClass(/open/);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('header.lnav')).not.toHaveClass(/open/);
+        await expect(menu).toBeFocused();
+      });
+
+      test('docs mobile menu closes on Escape', async ({ page }) => {
+        await page.goto('/docs');
         const menu = page.locator('.menu-btn');
         await menu.click();
         await expect(page.locator('header.lnav')).toHaveClass(/open/);
@@ -179,6 +216,7 @@ test('static robots.txt and sitemap.xml', async ({ request }) => {
   const sitemapBody = await sitemap.text();
   expect(sitemapBody).toContain('<loc>https://flutics.com/</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/demo</loc>');
+  expect(sitemapBody).toContain('<loc>https://flutics.com/docs</loc>');
   expect(sitemapBody).not.toMatch(/<!doctype html/i);
 });
 
@@ -196,6 +234,7 @@ test('internal path links on / respond', async ({ page, request }) => {
     return [...paths];
   });
   expect(hrefs).toContain('/demo');
+  expect(hrefs).toContain('/docs');
   for (const path of hrefs) {
     const res = await request.get(path);
     expect(res.status(), path).toBeLessThan(400);

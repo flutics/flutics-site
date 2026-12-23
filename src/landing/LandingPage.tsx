@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Brand } from '../brand/Logo';
 import {
   CONTACT_EMAIL,
+  CORE_REPO_URL,
   DEMO_URL,
   LOGIN_URL,
   MARKETPLACE_URL,
@@ -10,14 +12,14 @@ import {
 } from '../config';
 import { Contact, TOPICS } from './Contact';
 
-const LINKS = [
+const HASH_LINKS = [
   ['#apps', 'Apps'],
   ['#ai', 'AI assistants'],
   ['#platform', 'Platform'],
   ['#marketplace', 'Marketplace'],
   ['#resources', 'Resources'],
   ['#contact', 'Contact'],
-];
+] as const;
 
 const SUITE_MODULES = [
   { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard.' },
@@ -61,10 +63,8 @@ const APPS = [
   },
 ];
 
-// Public documentation does not exist yet, so these ask us for it.
 const GUIDES = [
   { name: 'Self-hosting', text: 'Run Flutics on your own server with Docker and Postgres.', topic: TOPICS[1] },
-  { name: 'SDK and command-line tool', text: 'Build, preview and publish your own apps.', topic: TOPICS[2] },
   { name: 'MCP connection', text: 'Connect Claude, ChatGPT or Cursor.', topic: TOPICS[3] },
 ];
 
@@ -94,7 +94,10 @@ export function LandingPage() {
 
   useEffect(() => {
     const raw = window.location.hash;
-    if (!raw || raw.length < 2) return;
+    if (!raw || raw.length < 2) {
+      window.scrollTo(0, 0); // SPA navigation from a scrolled docs page
+      return;
+    }
     let id = raw.slice(1);
     try {
       id = decodeURIComponent(id);
@@ -115,11 +118,14 @@ export function LandingPage() {
             <Brand />
           </a>
           <nav className="lnav-links" id="lnav-menu" aria-label="Primary">
-            {LINKS.map(([href, label]) => (
+            {HASH_LINKS.map(([href, label]) => (
               <a key={href} href={href} onClick={() => setOpen(false)}>
                 {label}
               </a>
             ))}
+            <Link to="/docs" onClick={() => setOpen(false)}>
+              Docs
+            </Link>
           </nav>
           <div className="lnav-cta">
             <a className="signin" href={LOGIN_URL}>
@@ -152,7 +158,8 @@ export function LandingPage() {
               <h1 id="hero-title">Your company’s digital hub.</h1>
               <p className="lead">
                 The Business Suite covers order-to-cash in one workspace: sales, stock, billing and the handoffs in
-                between, with AI that helps your team find answers and get things done.
+                between, with AI that helps your team find answers and get things done — on an open platform where every
+                screen and workflow can be customized or extended by your team or your AI agents.
               </p>
               <div className="hero-cta">
                 <a className="btn on-dark" href={DEMO_URL}>
@@ -308,57 +315,62 @@ export function LandingPage() {
         <section className="section alt" id="platform" aria-labelledby="platform-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="platform-title">Built for the people who run it.</h2>
+              <h2 id="platform-title">Customize or extend any screen and workflow.</h2>
               <p className="lead">
-                For IT and development teams: Flutics runs your apps, sign-in, permissions and history on Postgres, so
-                you can extend it without building those parts again.
+                Business Suite modules are Flutics apps on the same platform as yours. Your team or an agent can change
+                them, add new apps, and wire them together with versioned contracts — without rebuilding sign-in,
+                permissions, or Postgres.
               </p>
+              <div className="hero-cta platform-cta">
+                <Link className="btn primary" to="/docs">
+                  Read the docs
+                </Link>
+                <a className="btn ghost" href={CORE_REPO_URL} rel="noopener noreferrer">
+                  View on GitHub
+                </a>
+              </div>
             </div>
             <div className="tech-grid">
               <article className="card tech-item">
-                <h3>Your own apps</h3>
+                <h3>Manifest + Postgres + React</h3>
                 <p>
-                  Tables, parameterized SQL queries, actions, and data-sharing contracts in a YAML manifest, plus a
-                  small React UI. Apps run in sandboxed iframes on a separate origin, inside one catalog with tabs and a
-                  command palette.
+                  <code>flutics.yaml</code>: tables with RLS, typed queries, actions. A small React UI uses{' '}
+                  <code>@flutics/sdk</code>. Apps run in sandboxed iframes inside one catalog with tabs and a command palette.
                 </p>
               </article>
               <article className="card tech-item">
-                <h3>Postgres and row-level security</h3>
+                <h3>Cross-app contracts</h3>
                 <p>
-                  Each app gets its own schema and database role. Every query runs as the signed-in user. Policies use
-                  the current user and group membership. A bug in a screen cannot return rows the policy forbids.
+                  Versioned <code>exports:</code> / <code>imports:</code> such as <code>deals_v1</code> — view and action
+                  contracts, one-way. Publish the exporter first; bump <code>_vN</code> when the column contract changes.
                 </p>
               </article>
               <article className="card tech-item">
-                <h3>RBAC, SSO and SCIM</h3>
+                <h3>CLI publish</h3>
                 <p>
-                  Workspace roles (Owner, Admin, Builder, Member, Viewer) plus custom roles bound to groups. OpenID
-                  Connect with PKCE, optional “require SSO”, and SCIM provisioning from a directory such as Entra ID or
-                  Okta.
+                  <code>flutics validate</code>, then <code>publish --dry-run</code> before every ship. Destructive schema
+                  changes need <code>--force</code>; semver rules and CI tokens are documented in the CLI skill.
                 </p>
               </article>
               <article className="card tech-item">
-                <h3>Self-host with Docker</h3>
+                <h3>Agent skills</h3>
                 <p>
-                  A Go server and Postgres, typically one container in front of your database. There is no per-seat fee
-                  to self-host. Hosted Flutics Cloud is being planned.
+                  Three official skills for Claude Code, Cursor, and Codex: app builder, cross-app wiring, and CLI publish —
+                  plain Markdown in the core repo’s <code>skills/</code> folder.
                 </p>
               </article>
               <article className="card tech-item">
-                <h3>SDK and CLI</h3>
+                <h3>Row-level security</h3>
                 <p>
-                  An SDK for the React screens, and a CLI to log in, scaffold an app, publish with a dry-run, and run
-                  queries. Each publish can record the git commit, branch and origin. A skill file teaches coding agents
-                  how to build apps.
+                  Each app gets its own schema and database role. Every query runs as the signed-in user; policies use{' '}
+                  <code>current_user_id()</code> and <code>has_group</code>. Screens cannot bypass RLS.
                 </p>
               </article>
               <article className="card tech-item">
-                <h3>MCP, events and contracts</h3>
+                <h3>RBAC, SSO, SCIM &amp; self-host</h3>
                 <p>
-                  Each organization serves MCP at <code>https://&lt;org&gt;.flutics.com/mcp</code>. Apps share data only through versioned view and action contracts —
-                  never by joining another app’s tables. Publishes and actions land in an event log; outbound webhooks
-                  are signed. BI stays with your own queries on Postgres, not a separate reporting product.
+                  Workspace roles plus groups; OpenID Connect with PKCE and SCIM from your directory. Self-host with Docker
+                  and Postgres — no per-seat fee on your infrastructure.
                 </p>
               </article>
             </div>
@@ -397,7 +409,10 @@ export function LandingPage() {
           <div className="wrap">
             <div className="section-head">
               <h2 id="resources-title">Resources for technical teams.</h2>
-              <p className="lead">Try the demo and read the source of this site today. Guides aren’t public yet, so ask and we’ll send what you need.</p>
+              <p className="lead">
+                Try the demo, read developer docs on this site, and browse the repos. Self-hosting and MCP setup guides are
+                available on request.
+              </p>
             </div>
             <ul className="res-list">
               <li>
@@ -408,9 +423,23 @@ export function LandingPage() {
                 </a>
               </li>
               <li>
+                <Link to="/docs">
+                  <strong>Developer docs</strong>
+                  <span>Manifests, cross-app contracts, CLI, publish rules, and agent skills.</span>
+                  <em>Read docs</em>
+                </Link>
+              </li>
+              <li>
                 <a href={REPO_URL}>
                   <strong>Website source</strong>
                   <span>This site, the sample apps and the in-browser demo backend. The Flutics shell is included only as a build.</span>
+                  <em>View on GitHub</em>
+                </a>
+              </li>
+              <li>
+                <a href={CORE_REPO_URL} rel="noopener noreferrer">
+                  <strong>Flutics platform</strong>
+                  <span>Server, CLI, shell toolchain, hosting guides, and agent skills.</span>
                   <em>View on GitHub</em>
                 </a>
               </li>
@@ -458,11 +487,12 @@ export function LandingPage() {
               <p className="fine">Your company’s digital hub for daily work, answers and AI help.</p>
             </div>
             <nav aria-label="Footer">
-              {LINKS.filter(([href]) => href !== '#marketplace').map(([href, label]) => (
+              {HASH_LINKS.filter(([href]) => href !== '#marketplace').map(([href, label]) => (
                 <a key={href} href={href}>
                   {label}
                 </a>
               ))}
+              <Link to="/docs">Docs</Link>
               <a href={DEMO_URL}>Live demo</a>
               <a href={MARKETPLACE_URL}>Marketplace</a>
               <a href={PUBLISHER_URL}>Publisher</a>
