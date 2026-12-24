@@ -40,7 +40,7 @@ const SUITE_MODULES = [
   { name: 'Inbox', text: 'Customer conversations next to the record they belong to.' },
   {
     name: 'Import',
-    text: 'Migrate from Dolibarr with clean CSV import: companies, contacts, products, opening stock, suppliers, quotes, sales orders, invoices and supplier bills.',
+    text: 'Migrate from Dolibarr with CSV import: companies, contacts, products, opening stock, suppliers, quotes, sales orders, invoices and supplier bills.',
   },
 ];
 
