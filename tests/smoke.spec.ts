@@ -116,6 +116,9 @@ for (const viewport of VIEWPORTS) {
       await expect(suite).toContainText(/Dolibarr/i);
       await expect(suite).toContainText(/PDF/i);
       await expect(suite).toContainText(/CSV/i);
+      await expect(suite).toContainText(/3-way/i);
+      await expect(suite).toContainText(/OFX/i);
+      await expect(suite).not.toContainText(/Roadmap/i);
     });
 
     test('/login document head and noindex', async ({ page }) => {

@@ -61,7 +61,7 @@ The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys wit
 
 ## Demo
 
-The demo at [flutics.com/demo](https://flutics.com/demo) (same build as [demo.flutics.com](https://demo.flutics.com)) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with three Business Suite apps: Sales, Inventory and Billing. The full suite also includes Command Center, Shipping, Production, Inbox, Import and Roadmap on hosted Flutics.
+The demo at [flutics.com/demo](https://flutics.com/demo) (same build as [demo.flutics.com](https://demo.flutics.com)) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with three Business Suite apps: Sales, Inventory and Billing. The full suite also includes Command Center, Shipping, Production, Inbox and Import on hosted Flutics.
 
 | Path | What it is |
 |---|---|
