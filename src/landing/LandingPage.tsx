@@ -23,17 +23,25 @@ const HASH_LINKS = [
 
 const SUITE_MODULES = [
   { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard.' },
-  { name: 'Sales & CRM', text: 'Companies, contacts, deals, quotes and orders. Export lists to Excel-safe CSV.' },
-  { name: 'Billing', text: 'Invoices and payments on the sale. Printable A4 PDF documents and Excel-safe CSV export.' },
+  {
+    name: 'Sales & CRM',
+    text: 'Companies, contacts, leads and pipeline; quotes convert to sales orders. Export lists to Excel-safe CSV.',
+  },
+  {
+    name: 'Billing & Finance',
+    text: 'Invoices, recurring billing and credit notes, cashflow and aging, overdue reminders. Supplier bills match against purchase orders and receipts (3-way match), and bank statements reconcile from CSV or OFX. Printable A4 PDF and Excel-safe CSV.',
+  },
   {
     name: 'Inventory & Purchasing',
-    text: 'Stock, reservations and purchase orders. Export lists to Excel-safe CSV.',
+    text: 'Catalog with SKU CSV import and export, lots and expiry, manual and low-stock reorder POs, partial receiving with receipt history, and physical stocktake.',
   },
   { name: 'Shipping', text: 'Shipments and delivery status on the order.' },
   { name: 'Production', text: 'Build and assembly work tied to orders and stock.' },
   { name: 'Inbox', text: 'Customer conversations next to the record they belong to.' },
-  { name: 'Import', text: 'Spreadsheet import with Dolibarr CSV migration templates.' },
-  { name: 'Roadmap', text: 'Plans and priorities, kept next to the work.' },
+  {
+    name: 'Import',
+    text: 'Migrate from Dolibarr with clean CSV import: companies, contacts, products, opening stock, suppliers, quotes, sales orders, invoices and supplier bills.',
+  },
 ];
 
 const APPS = [
