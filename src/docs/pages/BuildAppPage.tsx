@@ -241,9 +241,11 @@ tsconfig.json
         </li>
         <li>
           <strong>Cross-app import:</strong> <code>imports: [sales.accounts_v1]</code> exposes the Sales export view as{' '}
-          <code>accounts_v1</code> for the left join. <code>sales.accounts_v1</code> is <code>protected</code>: publishing
-          this app requires Sales to include <code>app:vendor-reviews</code> in that export&apos;s <code>share_with</code> or
-          an approved Data-page grant. If neither exists, remove <code>imports</code> and the join until the grant is in place.
+          <code>accounts_v1</code> for the left join. <code>sales.accounts_v1</code> is <code>protected</code>: the importing
+          app can read it when listed in that export&apos;s <code>share_with</code> or with an approved Data-page grant.
+          Without either, publishing creates a pending grant request (auto-approved if you can approve for Sales) and reads
+          stay blocked until approval; add <code>app:vendor-reviews</code> to <code>share_with</code> or approve the grant
+          before querying.
         </li>
         <li>
           <strong>Export view:</strong> <code>vendor_reviews_v1</code> is a public, parameterless view with a stable{' '}
@@ -260,9 +262,9 @@ tsconfig.json
       </p>
       <CodeBlock label="src/main.tsx">{UI}</CodeBlock>
       <p>
-        Data access goes through the SDK query and action hooks; the iframe has no network access and forbids{' '}
-        <code>&lt;a download&gt;</code>, <code>alert</code>, <code>confirm</code>, and <code>window.prompt</code>. Use antd
-        feedback components and <code>@flutics/sdk</code> helpers instead.
+        Data access goes through the SDK query and action hooks; the iframe has no direct external network access, and
+        browser dialogs such as <code>alert</code>, <code>confirm</code>, and <code>window.prompt</code> are blocked. Use
+        antd feedback components and <code>@flutics/sdk</code> helpers such as <code>files.save</code> for downloads.
       </p>
 
       <h2 id="validate">4. Validate and iterate</h2>
@@ -303,8 +305,9 @@ flutics publish`}
         </li>
         <li>
           <strong>Order:</strong> publish the exporter before the importer in the same workspace. Importer publish fails with{' '}
-          <code>no app named</code> when the exporter is missing, <code>export is private</code> when a protected export has
-          no <code>share_with</code> or grant, or when the export name is absent.
+          <code>no app named</code> when the exporter is missing, <code>has no export named</code> when the export is absent,
+          or <code>export is private</code> when the export is private. A <code>protected</code> export without a grant does
+          not block publish: it records a pending grant request, and reads stay blocked until approved.
         </li>
         <li>
           <strong>One-way DAG:</strong> never let an exporter import from its consumer. The server does not reject cycles, but
@@ -375,7 +378,7 @@ flutics publish`}
         {`Use skills/flutics-app-builder, flutics-cross-app, and flutics-cli-publish.
 Workspace: <workspace-slug>. App: vendor-reviews (flutics.yaml + src/main.tsx).
 Keep table reviews, query list_reviews, and actions create_review/close_review.
-Import sales.accounts_v1 only after the share_with or Data-page grant is in place.
+Import sales.accounts_v1 only after the share_with or Data-page grant is approved.
 Run flutics validate and flutics publish --dry-run before publishing; do not force destructive schema changes.`}
       </CodeBlock>
       <p>
