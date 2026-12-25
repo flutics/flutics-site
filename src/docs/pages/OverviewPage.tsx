@@ -49,6 +49,18 @@ flutics publish`}
         <Link to="/docs/cli">CLI &amp; publishing</Link>.
       </p>
 
+      <h2 id="guides">Guides</h2>
+      <ul>
+        <li>
+          <Link to="/docs/build-an-app">Build your first app</Link> — scaffold with <code>flutics init</code>, write a
+          table, query, and actions in <code>flutics.yaml</code>, validate, and publish.
+        </li>
+        <li>
+          <Link to="/docs/dolibarr-migration">Migrating from Dolibarr</Link> — import the nine entity CSVs plus opening
+          stock into Sales, Inventory, and Billing safely.
+        </li>
+      </ul>
+
       <h2 id="learn-more">Source and skills</h2>
       <p>
         The platform source, agent skills, and hosting guides live in the core repository:{' '}

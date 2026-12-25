@@ -1,8 +1,28 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const FORBIDDEN = /meadow|allan|brunstein|allanbr|app\.allanbr\.net/i;
-const ROUTES = ['/', '/login', '/demo', '/docs', '/docs/manifest', '/docs/cross-app', '/docs/cli', '/docs/skills', '/nope'] as const;
-const DOC_ROUTES = ['/docs', '/docs/manifest', '/docs/cross-app', '/docs/cli', '/docs/skills'] as const;
+const ROUTES = [
+  '/',
+  '/login',
+  '/demo',
+  '/docs',
+  '/docs/build-an-app',
+  '/docs/manifest',
+  '/docs/cross-app',
+  '/docs/cli',
+  '/docs/dolibarr-migration',
+  '/docs/skills',
+  '/nope',
+] as const;
+const DOC_ROUTES = [
+  '/docs',
+  '/docs/build-an-app',
+  '/docs/manifest',
+  '/docs/cross-app',
+  '/docs/cli',
+  '/docs/dolibarr-migration',
+  '/docs/skills',
+] as const;
 const VIEWPORTS = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -171,6 +191,26 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
+    test('docs index and sidebar link to the two guides', async ({ page }) => {
+      await page.goto('/docs');
+      const buildLink = page.getByRole('link', { name: 'Build your first app', exact: true });
+      await expect(buildLink).toBeVisible();
+      await buildLink.click();
+      await expect(page).toHaveURL('/docs/build-an-app');
+      await expect(page.locator('h1')).toHaveText('Build your first app');
+
+      await page.goto('/docs');
+      await expect(
+        page.getByRole('link', { name: 'Migrating from Dolibarr', exact: true }),
+      ).toBeVisible();
+      const sidebar =
+        viewport.width === 390 ? page.locator('.docs-sidebar-mobile') : page.locator('.docs-side-desktop');
+      if (viewport.width === 390) await sidebar.locator('summary').click();
+      await sidebar.locator('a[href="/docs/dolibarr-migration"]').click();
+      await expect(page).toHaveURL('/docs/dolibarr-migration');
+      await expect(page.locator('h1')).toHaveText('Migrating from Dolibarr');
+    });
+
     if (viewport.width === 390) {
       test('mobile menu closes on Escape and returns focus', async ({ page }) => {
         await page.goto('/');
@@ -220,6 +260,8 @@ test('static robots.txt and sitemap.xml', async ({ request }) => {
   expect(sitemapBody).toContain('<loc>https://flutics.com/</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/demo</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/docs</loc>');
+  expect(sitemapBody).toContain('<loc>https://flutics.com/docs/build-an-app</loc>');
+  expect(sitemapBody).toContain('<loc>https://flutics.com/docs/dolibarr-migration</loc>');
   expect(sitemapBody).not.toMatch(/<!doctype html/i);
 });
 

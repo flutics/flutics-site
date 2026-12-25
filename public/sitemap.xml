@@ -10,6 +10,9 @@
     <loc>https://flutics.com/docs</loc>
   </url>
   <url>
+    <loc>https://flutics.com/docs/build-an-app</loc>
+  </url>
+  <url>
     <loc>https://flutics.com/docs/manifest</loc>
   </url>
   <url>
@@ -17,6 +20,9 @@
   </url>
   <url>
     <loc>https://flutics.com/docs/cli</loc>
+  </url>
+  <url>
+    <loc>https://flutics.com/docs/dolibarr-migration</loc>
   </url>
   <url>
     <loc>https://flutics.com/docs/skills</loc>
