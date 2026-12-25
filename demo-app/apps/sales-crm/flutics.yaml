@@ -36,6 +36,34 @@ tables:
       update: "owner_id = current_user_id() or has_group('sales-ops')"
       delete: "has_group('sales-ops')"
 
+  quotes:
+    columns:
+      number:      { type: text, required: true, unique: true }
+      company_id:  { type: ref, table: companies, required: true, on_delete: cascade }
+      deal_id:     { type: ref, table: deals, on_delete: set null }
+      status:      { type: enum, values: [draft, sent, accepted, declined], default: draft }
+      issue_date:  { type: date }
+      valid_until: { type: date }
+      total:       { type: "numeric(12,2)", default: 0 }
+    rls:
+      select: "true"
+      insert: "true"
+      update: "true"
+
+  sales_orders:
+    columns:
+      number:     { type: text, required: true, unique: true }
+      company_id: { type: ref, table: companies, required: true, on_delete: cascade }
+      quote_id:   { type: ref, table: quotes, on_delete: set null }
+      status:     { type: enum, values: [open, in_production, shipped, invoiced, cancelled], default: open }
+      order_date: { type: date }
+      due_date:   { type: date }
+      total:      { type: "numeric(12,2)", default: 0 }
+    rls:
+      select: "true"
+      insert: "true"
+      update: "true"
+
 queries:
   - id: list_deals
     sql: |
@@ -76,6 +104,27 @@ queries:
   - id: list_owners
     sql: select id, name from flutics_users order by name
     rate_limit: 30/min
+
+  - id: list_quotes
+    sql: |
+      select q.id, q.number, c.name as company, d.title as deal, q.status,
+             q.issue_date, q.valid_until, q.total,
+             (select max(o.number) from sales_orders o where o.quote_id = q.id) as order_number
+      from quotes q
+      join companies c on c.id = q.company_id
+      left join deals d on d.id = q.deal_id
+      order by q.issue_date desc, q.number desc
+    rate_limit: 60/min
+
+  - id: list_orders
+    sql: |
+      select o.id, o.number, c.name as company, q.number as quote_number, o.status,
+             o.order_date, o.due_date, o.total
+      from sales_orders o
+      join companies c on c.id = o.company_id
+      left join quotes q on q.id = o.quote_id
+      order by o.order_date desc, o.number desc
+    rate_limit: 60/min
 
 actions:
   - id: create_deal
@@ -119,6 +168,13 @@ actions:
       name:    {}
       domain:  { optional: true }
       segment: { optional: true }
+    rate_limit: 20/min
+
+  - id: convert_quote
+    kind: sql
+    description: Accept a sent quote and create its sales order.
+    args:
+      id: {}
     rate_limit: 20/min
 
 exports:

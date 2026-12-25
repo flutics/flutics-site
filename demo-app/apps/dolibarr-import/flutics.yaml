@@ -1,0 +1,41 @@
+manifest: 1
+name: Dolibarr Import
+slug: dolibarr-import
+version: 1.0.0
+description: Preview a Dolibarr CSV migration across nine entities before importing.
+category: Operations
+color: "#b45309"
+toolchain: "2026.10"
+owners: [group:ops-admin]
+
+tables:
+  import_runs:
+    columns:
+      status:     { type: enum, values: [completed, completed_with_errors], default: completed }
+      started_at: { type: timestamp }
+      source:     { type: text }
+      entities:   { type: int, default: 0 }
+      created:    { type: int, default: 0 }
+      updated:    { type: int, default: 0 }
+      skipped:    { type: int, default: 0 }
+      failed:     { type: int, default: 0 }
+    rls:
+      select: "true"
+
+queries:
+  - id: list_import_entities
+    sql: |
+      -- Mapping reference for the nine Dolibarr entity CSVs, in import order.
+      select key, label, field, target, headers, mapping, source_rows, existing
+      from dolibarr_entities
+      order by seq
+    rate_limit: 60/min
+
+  - id: list_import_runs
+    sql: |
+      select id, status, started_at, source, entities, created, updated, skipped, failed
+      from import_runs
+      order by started_at desc
+    rate_limit: 60/min
+
+actions: []

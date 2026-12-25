@@ -61,13 +61,13 @@ The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys wit
 
 ## Demo
 
-The demo at [flutics.com/demo](https://flutics.com/demo) (same build as [demo.flutics.com](https://demo.flutics.com)) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with three Business Suite apps: Sales, Inventory and Billing. The full suite also includes Command Center, Shipping, Production, Inbox and Import on hosted Flutics.
+The demo at [flutics.com/demo](https://flutics.com/demo) (same build as [demo.flutics.com](https://demo.flutics.com)) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the Alder Light Co. workspace (fictional) with six sample apps: Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio. The full suite also includes Shipping, Production and Inbox on hosted Flutics.
 
 | Path | What it is |
 |---|---|
 | `demo-app/shell/` | Build output of the shell and toolchain from the private `flutics/flutics` repo. `SOURCE.json` records the commit. Do not edit by hand. |
 | `demo-app/backend/` | The in-browser backend: seed data, API handlers, IndexedDB storage and the demo bar. |
-| `demo-app/apps/` | The three sample apps and their manifests. |
+| `demo-app/apps/` | The six sample apps and their manifests. |
 
 ```bash
 npm run dev:demo     # build, then serve on http://127.0.0.1:5174
@@ -81,4 +81,4 @@ It is not a hosted Flutics server. There is no real session, SSO, row-level secu
 
 ## Copy rules
 
-English (en-US) throughout. Lead with product value in plain language (Flutics is the company’s digital hub; Business Suite is the order-to-cash core). Keep implementation detail to the AI developer example, Platform and Resources. Say honestly that the browser demo includes only Sales, Inventory and Billing. Marketplace and Publisher URLs live in `src/config.ts`. No prices, testimonials, or customer logos. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.
+English (en-US) throughout. Lead with product value in plain language (Flutics is the company’s digital hub; Business Suite is the order-to-cash and procure-to-pay core). Keep implementation detail to the AI developer example, Platform and Resources. Say honestly that the browser demo includes Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio. Marketplace and Publisher URLs live in `src/config.ts`. No prices, testimonials, or customer logos. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.

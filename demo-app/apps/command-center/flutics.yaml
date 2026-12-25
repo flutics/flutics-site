@@ -1,0 +1,52 @@
+manifest: 1
+name: Command Center
+slug: command-center
+version: 1.0.0
+description: Pipeline, cash, stock and orders at a glance, with setup tasks.
+category: Operations
+color: "#0e7c66"
+toolchain: "2026.10"
+owners: [group:ops-admin]
+
+tables:
+  onboarding_tasks:
+    columns:
+      label: { type: text, required: true, max_length: 160 }
+      hint:  { type: text, max_length: 200 }
+      done:  { type: bool, default: false }
+      seq:   { type: int, default: 0 }
+    rls:
+      select: "true"
+      update: "true"
+
+queries:
+  - id: dashboard_summary
+    sql: |
+      select
+        (select coalesce(sum(amount), 0) from deals where stage not in ('won', 'lost')) as open_pipeline,
+        (select coalesce(sum(amount), 0) from deals where stage = 'won') as won_value,
+        (select coalesce(sum(greatest(i.total - i.paid - coalesce(c.credits, 0), 0)), 0)
+           from invoices i
+           left join (select invoice_id, sum(amount) as credits from credit_notes group by invoice_id) c on c.invoice_id = i.id
+          where i.status <> 'paid') as open_receivables,
+        (select count(*) from items
+          where on_hand <= 0 or on_hand - reserved < 0 or on_hand < min_qty) as stock_alerts,
+        (select count(*) from sales_orders where status not in ('invoiced', 'cancelled')) as open_orders,
+        (select count(*) from quotes where status = 'sent') as quotes_waiting
+    rate_limit: 60/min
+
+  - id: list_onboarding
+    sql: |
+      select id, label, hint, done, seq
+      from onboarding_tasks
+      order by seq
+    rate_limit: 60/min
+
+actions:
+  - id: set_onboarding_step
+    kind: merge_data
+    table: onboarding_tasks
+    args:
+      id:   {}
+      done: { optional: true }
+    rate_limit: 60/min

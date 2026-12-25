@@ -1,0 +1,38 @@
+manifest: 1
+name: Manifest Studio
+slug: manifest-studio
+version: 1.0.0
+description: Edit flutics.yaml and watch the live app preview update immediately.
+category: Platform
+color: "#7c3aed"
+toolchain: "2026.10"
+owners: [group:ops-admin]
+
+tables:
+  manifest_snapshots:
+    columns:
+      app_slug: { type: text, required: true }
+      source:   { type: text }
+    rls:
+      select: "true"
+      insert: "true"
+
+queries:
+  - id: preview_deals
+    sql: |
+      select d.id, d.title, c.name as company, d.stage, d.amount, d.close_date,
+             u.name as owner_name, d.updated_at
+      from deals d
+      join companies c on c.id = d.company_id
+      left join flutics_users u on u.id = d.owner_id
+      order by d.updated_at desc
+      limit 8
+    rate_limit: 60/min
+
+actions:
+  - id: record_manifest_edit
+    kind: sql
+    description: Note that the manifest editor was used to change a draft app.
+    args:
+      summary: { optional: true }
+    rate_limit: 60/min

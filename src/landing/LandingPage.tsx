@@ -22,14 +22,14 @@ const HASH_LINKS = [
 ] as const;
 
 const SUITE_MODULES = [
-  { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard.' },
+  { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard, with a getting-started checklist.' },
   {
     name: 'Sales & CRM',
     text: 'Companies, contacts, leads and pipeline; quotes convert to sales orders. Export lists to Excel-safe CSV.',
   },
   {
     name: 'Billing & Finance',
-    text: 'Invoices, recurring billing and credit notes, cashflow and aging, overdue reminders. Supplier bills match against purchase orders and receipts (3-way match), and bank statements reconcile from CSV or OFX. Printable A4 PDF and Excel-safe CSV.',
+    text: 'Invoices, recurring billing and credit notes, receivables and aging, overdue reminders. Supplier bills match against purchase orders and receipts (3-way match), and bank statements reconcile from CSV or OFX. Printable A4 PDF and Excel-safe CSV.',
   },
   {
     name: 'Inventory & Purchasing',
@@ -40,34 +40,59 @@ const SUITE_MODULES = [
   { name: 'Inbox', text: 'Customer conversations next to the record they belong to.' },
   {
     name: 'Import',
-    text: 'Migrate from Dolibarr with CSV import: companies, contacts, products, opening stock, suppliers, quotes, sales orders, invoices and supplier bills.',
+    text: 'Migrate from Dolibarr with CSV import across nine entities: companies, contacts, products, suppliers, quotes, sales orders, invoices, payments and supplier bills, plus opening stock.',
+    link: { to: '/docs/dolibarr-migration', label: 'Dolibarr migration guide' },
   },
 ];
 
 const APPS = [
   {
-    name: 'Sales',
-    title: 'From first contact to a delivered order.',
-    text: 'Keep companies, contacts and the pipeline together, so anyone can answer a customer without asking around.',
-    points: ['Deals by stage, amount and owner', 'Catalog, quotes and orders', 'Order status that follows the real work'],
-    image: '/screens/pipeline.png',
-    alt: 'Sales app listing deals with company, stage, amount and owner',
+    name: 'Command Center',
+    title: 'The morning numbers and the setup that follows.',
+    text: 'Pipeline, receivables, open orders and stock alerts share one view, with a getting-started checklist that tracks work across the suite.',
+    points: ['Open pipeline, receivables and open orders', 'Stock alerts from on-hand and reserved stock', 'Getting-started checklist for the team'],
+    image: '/screens/command-center.png',
+    alt: 'Command Center showing pipeline, receivables, open orders, stock alerts and a getting started checklist',
   },
   {
-    name: 'Inventory',
-    title: 'Know what is short before it stops an order.',
-    text: 'See what you can really promise: stock on hand minus what is already reserved.',
-    points: ['One alert per item, with no duplicates', 'Purchase drafts for the preferred supplier, approved by a person', 'Received goods update stock'],
-    image: '/screens/inventory.png',
-    alt: 'Inventory app showing stock levels with out of stock and below minimum warnings',
+    name: 'Sales',
+    title: 'From first contact to a delivered order.',
+    text: 'Keep companies, contacts and the pipeline together, then turn a sent quote into a sales order and follow it through to invoice.',
+    points: ['Deals by stage, amount and owner', 'Quotes that convert to sales orders', 'Order status that follows the real work'],
+    image: '/screens/pipeline.png',
+    alt: 'Sales app showing deals, quotes and orders tabs',
   },
   {
     name: 'Billing',
     title: 'Invoices that know the order behind them.',
-    text: 'Billed and paid amounts sit next to the sale, so finance and sales read the same numbers.',
-    points: ['Invoice all or part of an order', 'Installments and recorded payments', 'Your company’s currency and formats'],
+    text: 'Invoices, installments, credit notes and receivables share one ledger, and bank statements reconcile from CSV or OFX files.',
+    points: ['Invoice all or part of an order', 'Installments, credit notes and recorded payments', 'CSV or OFX bank reconciliation'],
     image: '/screens/billing.png',
-    alt: 'Billing app showing one invoice with its lines and installment payments',
+    alt: 'Billing app showing invoices, credit notes and CSV or OFX bank reconciliation',
+  },
+  {
+    name: 'Inventory',
+    title: 'Know what is short before it stops an order.',
+    text: 'See what you can really promise from on-hand stock and open purchase orders, receive goods, and match supplier bills against orders and receipts.',
+    points: ['Stock on hand minus what is already reserved', 'Purchase orders and partial receiving', '3-way match across PO, receipt and supplier bill'],
+    image: '/screens/inventory.png',
+    alt: 'Inventory app showing a three-way match between purchase order, receipt and supplier bill',
+  },
+  {
+    name: 'Dolibarr Import',
+    title: 'Bring nine entities over from Dolibarr.',
+    text: 'Preview CSV mappings for customers, contacts, products, suppliers, quotes, orders, invoices, payments and supplier bills before writing rows.',
+    points: ['Dry-run preview with existing records counted', 'Opening stock and idempotent re-imports', 'Row messages by file line'],
+    image: '/screens/import.png',
+    alt: 'Dolibarr Import showing the nine entity mappings and a dry-run preview',
+  },
+  {
+    name: 'Manifest Studio',
+    title: 'Change a field and watch the app update.',
+    text: 'Edit flutics.yaml beside a live preview: add a field directly or apply a quick agent prompt preset and see the table change at once.',
+    points: ['Live YAML manifest editor', 'Agent prompt presets for common changes', 'The same manifest that validates and publishes with the CLI'],
+    image: '/screens/manifest-studio.png',
+    alt: 'Manifest Studio showing the YAML manifest editor and live app preview',
   },
 ];
 
@@ -165,9 +190,10 @@ export function LandingPage() {
             <div className="hero-copy">
               <h1 id="hero-title">Your company’s digital hub.</h1>
               <p className="lead">
-                The Business Suite covers order-to-cash in one workspace: sales, stock, billing and the handoffs in
-                between, with AI that helps your team find answers and get things done — on an open platform where every
-                screen and workflow can be customized or extended by your team or your AI agents.
+                The Business Suite runs order-to-cash and procure-to-pay in one workspace: sales, stock, billing, supplier
+                bills with 3-way match, and CSV or OFX bank reconciliation. AI helps your team find answers and get things
+                done — on an open platform where every screen and workflow can be customized or extended by your team or
+                your AI agents.
               </p>
               <div className="hero-cta">
                 <a className="btn on-dark" href={DEMO_URL}>
@@ -184,7 +210,7 @@ export function LandingPage() {
                 src="/screens/workspace.png"
                 width={1600}
                 height={900}
-                alt="Flutics workspace home with the app menu and Sales, Inventory and Billing apps"
+                alt="Flutics workspace home with the app menu and the Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio apps"
               />
             </div>
           </div>
@@ -239,12 +265,17 @@ export function LandingPage() {
                 <li key={m.name} className="suite-module">
                   <h3>{m.name}</h3>
                   <p>{m.text}</p>
+                  {m.link && (
+                    <Link className="module-link" to={m.link.to}>
+                      {m.link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
             <p className="demo-note">
-              Screenshots below are from the browser demo. It includes Sales, Inventory and Billing only; the other
-              modules are not in the demo.
+              Screenshots below are from the browser demo, which includes Command Center, Sales, Billing, Inventory,
+              Dolibarr Import and Manifest Studio. Shipping, Production and Inbox are on hosted Flutics only.
             </p>
             {APPS.map((app) => (
               <article className="app-row" key={app.name}>
@@ -382,6 +413,11 @@ export function LandingPage() {
                 </p>
               </article>
             </div>
+            <p className="demo-note" style={{ marginTop: 20 }}>
+              In the live demo, Manifest Studio edits the Sales manifest with a live preview. Follow the{' '}
+              <Link to="/docs/build-an-app">builder tutorial</Link> or the{' '}
+              <Link to="/docs/dolibarr-migration">Dolibarr migration guide</Link> to go deeper.
+            </p>
           </div>
         </section>
 
@@ -426,7 +462,7 @@ export function LandingPage() {
               <li>
                 <a href={DEMO_URL}>
                   <strong>Live demo</strong>
-                  <span>The workspace with Sales, Inventory and Billing, running in your browser.</span>
+                  <span>Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio, running in your browser.</span>
                   <em>Open demo</em>
                 </a>
               </li>
@@ -435,6 +471,20 @@ export function LandingPage() {
                   <strong>Developer docs</strong>
                   <span>Manifests, cross-app contracts, CLI, publish rules, and agent skills.</span>
                   <em>Read docs</em>
+                </Link>
+              </li>
+              <li>
+                <Link to="/docs/dolibarr-migration">
+                  <strong>Dolibarr migration guide</strong>
+                  <span>Nine-entity CSV import, re-imports, error messages and verification.</span>
+                  <em>Read guide</em>
+                </Link>
+              </li>
+              <li>
+                <Link to="/docs/build-an-app">
+                  <strong>Build your first app</strong>
+                  <span>Manifest, React UI, validate, publish and hand off with Agent Skills.</span>
+                  <em>Read tutorial</em>
                 </Link>
               </li>
               <li>
@@ -470,8 +520,8 @@ export function LandingPage() {
           <div className="wrap">
             <h2 id="cta-title">Look around a sample company.</h2>
             <p className="lead">
-              Browse Sales, Inventory and Billing in the demo, change records, and reset whenever you want a clean sample
-              again.
+              Browse Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio, change records, and
+              reset whenever you want a clean sample again.
             </p>
             <div className="hero-cta">
               <a className="btn on-dark" href={DEMO_URL}>
