@@ -127,11 +127,14 @@ queries:
       select
         count(*) filter (where total - paid - credits > 0) as open_invoices,
         coalesce(sum(greatest(total - paid - credits, 0)), 0) as outstanding,
-        coalesce(sum(case when due_date < current_date then amount else 0 end), 0) as overdue
+        coalesce(sum((
+          select coalesce(sum(s.amount), 0)
+          from installments s
+          where s.invoice_id = open_invoices.id and s.status = 'open' and s.due_date < current_date
+        )), 0) as overdue
       from (
         select i.id, i.total, i.paid,
-               coalesce((select sum(c.amount) from credit_notes c where c.invoice_id = i.id), 0) as credits,
-               (select min(s.due_date) from installments s where s.invoice_id = i.id and s.status = 'open') as due_date
+               coalesce((select sum(c.amount) from credit_notes c where c.invoice_id = i.id), 0) as credits
         from invoices i
         where i.status <> 'paid'
       ) open_invoices

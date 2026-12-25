@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Alert, App, Button, Grid, Space, Table, Tag, Typography } from 'antd';
-import { useQuery } from '@flutics/sdk';
+import { useAction, useQuery } from '@flutics/sdk';
 
 type Mapping = { from: string; to: string };
 type Entity = {
@@ -34,6 +34,7 @@ export default function DolibarrImport() {
   const narrow = !Grid.useBreakpoint().md;
   const entitiesQ = useQuery('list_import_entities');
   const runsQ = useQuery('list_import_runs');
+  const preview = useAction('record_import_preview');
   const [selected, setSelected] = useState('customers');
   const [analyzed, setAnalyzed] = useState(false);
 
@@ -54,9 +55,14 @@ export default function DolibarrImport() {
     [entities],
   );
 
-  const analyze = () => {
-    setAnalyzed(true);
-    message.success('Dry run complete — no rows written');
+  const analyze = async () => {
+    try {
+      await preview.run({ source: 'Dolibarr CSV' });
+      setAnalyzed(true);
+      message.success('Dry run complete — no rows written');
+    } catch (e: any) {
+      message.error(e.message);
+    }
   };
 
   return (
@@ -70,7 +76,7 @@ export default function DolibarrImport() {
       </Typography.Text>
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
-        <Button type="primary" onClick={analyze}>Analyze files</Button>
+        <Button type="primary" loading={preview.loading} onClick={() => void analyze()}>Analyze files</Button>
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
           {analyzed ? `${totals.source} rows read · ${totals.fresh} new · ${totals.existing} updates · ${totals.errors} errors` : 'Preview the mapping before writing anything'}
         </Typography.Text>

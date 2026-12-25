@@ -95,7 +95,7 @@ test('quotes convert to orders and mark onboarding', () => {
   const quote = rt(db, 'sales-crm', 'queries', 'list_quotes').data.rows.find((q: any) => q.id === 'q-1');
   assert.deepEqual([quote.status, quote.order_number], ['accepted', order.number]);
   assert.equal(rt(db, 'sales-crm', 'actions', 'convert_quote', { id: 'q-1' }).status, 400);
-  assert.equal(db.onboarding.find((s) => s.id === 'step-quote')!.done, true);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-quote')!.done, true);
 });
 
 test('three-way match flags a price variance and can approve it', () => {
@@ -138,7 +138,7 @@ test('bank statement matches record a payment once', () => {
   const invoice = rt(db, 'billing', 'queries', 'get_invoice', { id: 'v-214' }).data.rows[0];
   assert.deepEqual([invoice.paid, invoice.outstanding], [28295, 28295]);
   assert.equal(rt(db, 'billing', 'actions', 'match_bank_transaction', { id: 't-4' }).status, 400);
-  assert.equal(db.onboarding.find((s) => s.id === 'step-reconcile')!.done, true);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-reconcile')!.done, true);
 });
 
 test('imported bank rows are validated and deduplicated', () => {
@@ -174,13 +174,15 @@ test('Dolibarr preview maps nine entities', () => {
   );
   assert.ok(entities.every((e: any) => e.mapping.length > 0 && e.source_rows > 0 && e.new_rows >= 0));
   assert.equal(rt(db, 'dolibarr-import', 'queries', 'list_import_runs').data.row_count, 2);
+  assert.equal(rt(db, 'dolibarr-import', 'actions', 'record_import_preview').status, 200);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-import')!.done, true);
 });
 
 test('manifest preview returns deals and records edits', () => {
   const db = seed();
   assert.ok(rt(db, 'manifest-studio', 'queries', 'preview_deals').data.row_count > 0);
   assert.equal(rt(db, 'manifest-studio', 'actions', 'record_manifest_edit', { summary: 'Add priority' }).status, 200);
-  assert.equal(db.onboarding.find((s) => s.id === 'step-manifest')!.done, true);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-manifest')!.done, true);
 });
 
 test('seed data carries no personal names or old branding', () => {

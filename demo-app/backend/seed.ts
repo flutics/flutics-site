@@ -34,13 +34,13 @@ export function seed(now = Date.now()) {
       ],
       tabs: [] as string[],
     },
-    onboarding: [
-      { id: 'step-pipeline', label: 'Review the sales pipeline', hint: 'Open Sales to see deals by stage.', done: true },
-      { id: 'step-quote', label: 'Convert a quote to an order', hint: 'Sales → Quotes', done: false },
-      { id: 'step-reconcile', label: 'Match a bank transaction', hint: 'Billing → Bank reconciliation', done: false },
-      { id: 'step-receive', label: 'Receive a purchase order', hint: 'Inventory → Purchase orders', done: false },
-      { id: 'step-import', label: 'Preview a Dolibarr CSV map', hint: 'Dolibarr Import', done: false },
-      { id: 'step-manifest', label: 'Add a field in Manifest Studio', hint: 'Manifest Studio', done: false },
+    onboarding_tasks: [
+      { id: 'step-pipeline', seq: 1, label: 'Review the sales pipeline', hint: 'Open Sales to see deals by stage.', done: true },
+      { id: 'step-quote', seq: 2, label: 'Convert a quote to an order', hint: 'Sales → Quotes', done: false },
+      { id: 'step-reconcile', seq: 3, label: 'Match a bank transaction', hint: 'Billing → Bank reconciliation', done: false },
+      { id: 'step-receive', seq: 4, label: 'Receive a purchase order', hint: 'Inventory → Purchase orders', done: false },
+      { id: 'step-import', seq: 5, label: 'Preview a Dolibarr CSV map', hint: 'Dolibarr Import', done: false },
+      { id: 'step-manifest', seq: 6, label: 'Add a field in Manifest Studio', hint: 'Manifest Studio', done: false },
     ],
     companies: rows('id name domain segment', [
       ['c-sierra', 'Sierra Blue Hotel', 'sierrabluehotel.example', 'enterprise'],

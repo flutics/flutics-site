@@ -64,7 +64,7 @@ function situation(i: any) {
 const RANK = ['out', 'short', 'below_min', 'ok'];
 
 function markStep(db: State, id: string) {
-  const step = db.onboarding.find((s) => s.id === id);
+  const step = db.onboarding_tasks.find((s) => s.id === id);
   if (step) step.done = true;
 }
 
@@ -142,7 +142,7 @@ const DOLIBARR_ENTITIES = [
     headers: 'ID do contato;Sobrenome;Primeiro nome;Cargo;EMail;Phone;ID da empresa',
     mapping: [['ID do contato', 'external_ref'], ['Primeiro nome + Sobrenome', 'name'], ['Cargo', 'title'], ['EMail', 'email'], ['Phone', 'phone'], ['ID da empresa', 'company']],
     source_rows: 212,
-    existing: (db: State) => (db.companies.length > 0 ? 1 : 0),
+    existing: () => 0, // no contacts table in the demo workspace
   },
   {
     key: 'products',
@@ -296,8 +296,9 @@ export const queries: Record<string, Record<string, Endpoint>> = {
       const now = today();
       let overdue = 0;
       for (const v of views) {
-        const earliest = db.installments.filter((n) => n.invoice_id === v.id && n.status === 'open').map((n) => n.due_date).sort()[0];
-        if (earliest && earliest < now) overdue += v.outstanding;
+        overdue += db.installments
+          .filter((n) => n.invoice_id === v.id && n.status === 'open' && n.due_date < now)
+          .reduce((s, n) => s + Number(n.amount), 0);
       }
       return [{ open_invoices: views.length, outstanding: money2(views.reduce((s, v) => s + v.outstanding, 0)), overdue: money2(overdue) }];
     },
@@ -345,7 +346,7 @@ export const queries: Record<string, Record<string, Endpoint>> = {
       const quotesWaiting = db.quotes.filter((q) => q.status === 'sent').length;
       return [{ open_pipeline: money2(openPipeline), won_value: money2(wonValue), open_receivables: money2(openReceivables), stock_alerts: stockAlerts, open_orders: openOrders, quotes_waiting: quotesWaiting }];
     },
-    list_onboarding: (db) => db.onboarding.map((s) => ({ ...s })),
+    list_onboarding: (db) => [...db.onboarding_tasks].sort((a, b) => a.seq - b.seq).map((s) => ({ ...s })),
   },
   'dolibarr-import': {
     list_import_entities: (db) =>
@@ -527,12 +528,17 @@ export const actions: Record<string, Record<string, Endpoint>> = {
   },
   'command-center': {
     set_onboarding_step(db, a) {
-      const step = find(db.onboarding, a.id, 'Step');
+      const step = find(db.onboarding_tasks, a.id, 'Step');
       step.done = typeof a.done === 'boolean' ? a.done : !step.done;
       return [step];
     },
   },
-  'dolibarr-import': {},
+  'dolibarr-import': {
+    record_import_preview(db) {
+      markStep(db, 'step-import');
+      return [{ ok: true }];
+    },
+  },
   'manifest-studio': {
     record_manifest_edit(db, a) {
       if (a.summary != null && String(a.summary).length > 200) fail(400, 'Summary must be 200 characters or less');

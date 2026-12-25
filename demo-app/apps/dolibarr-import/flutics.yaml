@@ -22,11 +22,28 @@ tables:
     rls:
       select: "true"
 
+  dolibarr_entities:
+    columns:
+      seq:         { type: int, required: true }
+      key:         { type: text, required: true }
+      label:       { type: text, required: true }
+      field:       { type: text, required: true }
+      target:      { type: text }
+      headers:     { type: text }
+      mapping:     { type: json }
+      source_rows: { type: int, default: 0 }
+      existing:    { type: int, default: 0 }
+      new_rows:    { type: int, default: 0 }
+      errors:      { type: int, default: 0 }
+    rls:
+      select: "true"
+
 queries:
   - id: list_import_entities
     sql: |
-      -- Mapping reference for the nine Dolibarr entity CSVs, in import order.
-      select key, label, field, target, headers, mapping, source_rows, existing
+      -- Mapping preview for the nine Dolibarr entity CSVs, in import order.
+      select key, label, field, target, headers, mapping, source_rows,
+             existing, new_rows, errors
       from dolibarr_entities
       order by seq
     rate_limit: 60/min
@@ -38,4 +55,10 @@ queries:
       order by started_at desc
     rate_limit: 60/min
 
-actions: []
+actions:
+  - id: record_import_preview
+    kind: sql
+    description: Record that a Dolibarr CSV mapping was analyzed (nothing written).
+    args:
+      source: { optional: true }
+    rate_limit: 30/min

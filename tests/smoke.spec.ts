@@ -205,9 +205,10 @@ for (const viewport of VIEWPORTS) {
       let frame = await demoFrame(page);
       await frame.getByRole('tab', { name: 'Quotes' }).click();
       await frame.getByRole('button', { name: 'Convert to order' }).first().click();
-      await expect(frame.locator('body')).toContainText('Order SO-2026-0307');
+      await expect(frame.locator('body')).toContainText('Order SO-');
+      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
       await frame.getByRole('tab', { name: 'Orders' }).click();
-      await expect(frame.locator('body')).toContainText('SO-2026-0307');
+      await expect(frame.locator('body')).toContainText(/SO-\d{4}-0307/);
       await assertDemoFrame(frame);
 
       await page.goto('/w/alder/apps/billing');
@@ -220,7 +221,7 @@ for (const viewport of VIEWPORTS) {
       await dialog.locator('input[role="spinbutton"]').fill('500');
       await dialog.locator('textarea').fill('Scratch credit');
       await dialog.getByRole('button', { name: 'Issue credit note' }).click();
-      await expect(frame.locator('body')).toContainText('CN-2026-0042');
+      await expect(frame.locator('body')).toContainText(/CN-\d{4}-0042/);
       await frame.getByRole('tab', { name: 'Bank reconciliation' }).click();
       await frame.getByRole('button', { name: 'Match' }).first().click();
       await expect(frame.locator('body')).toContainText('3 (1 suggested)');
