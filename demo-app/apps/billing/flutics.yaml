@@ -46,6 +46,32 @@ tables:
       select: "true"
       update: "true"
 
+  credit_notes:
+    columns:
+      number:       { type: text, required: true, unique: true }
+      invoice_id:   { type: ref, table: invoices, required: true, on_delete: cascade }
+      account_name: { type: text, required: true }
+      issue_date:   { type: date }
+      amount:       { type: "numeric(12,2)", required: true }
+      reason:       { type: text, max_length: 200 }
+      status:       { type: enum, values: [issued, cancelled], default: issued }
+    rls:
+      select: "true"
+      insert: "true"
+      update: "true"
+
+  bank_transactions:
+    columns:
+      date:                  { type: date, required: true }
+      description:           { type: text, required: true }
+      amount:                { type: "numeric(12,2)", required: true }
+      reference:             { type: text }
+      matched_installment_id: { type: ref, table: installments, on_delete: set null }
+    rls:
+      select: "true"
+      insert: "true"
+      update: "true"
+
 queries:
   - id: list_invoices
     sql: |
@@ -86,6 +112,50 @@ queries:
       id: { type: uuid }
     rate_limit: 60/min
 
+  - id: list_open_installments
+    sql: |
+      select s.id, s.seq, s.due_date, s.amount, s.status,
+             i.id as invoice_id, i.number as invoice_number, i.account_name
+      from installments s
+      join invoices i on i.id = s.invoice_id
+      where s.status = 'open'
+      order by s.due_date, i.number
+    rate_limit: 60/min
+
+  - id: receivable_summary
+    sql: |
+      select
+        count(*) filter (where total - paid - credits > 0) as open_invoices,
+        coalesce(sum(greatest(total - paid - credits, 0)), 0) as outstanding,
+        coalesce(sum((
+          select coalesce(sum(s.amount), 0)
+          from installments s
+          where s.invoice_id = open_invoices.id and s.status = 'open' and s.due_date < current_date
+        )), 0) as overdue
+      from (
+        select i.id, i.total, i.paid,
+               coalesce((select sum(c.amount) from credit_notes c where c.invoice_id = i.id), 0) as credits
+        from invoices i
+        where i.status <> 'paid'
+      ) open_invoices
+    rate_limit: 60/min
+
+  - id: list_credit_notes
+    sql: |
+      select c.id, c.number, c.invoice_id, i.number as invoice_number, c.account_name,
+             c.issue_date, c.amount, c.reason, c.status
+      from credit_notes c
+      join invoices i on i.id = c.invoice_id
+      order by c.issue_date desc, c.number desc
+    rate_limit: 60/min
+
+  - id: list_bank_transactions
+    sql: |
+      select id, date, description, amount, reference, matched_installment_id
+      from bank_transactions
+      order by date desc, id desc
+    rate_limit: 60/min
+
 actions:
   - id: record_payment
     kind: sql
@@ -97,7 +167,8 @@ actions:
        where id = :id and status <> 'paid';
       update invoices i
          set paid = (select coalesce(sum(amount),0) from installments s where s.invoice_id = i.id and s.status = 'paid'),
-             status = case when (select coalesce(sum(amount),0) from installments s where s.invoice_id = i.id and s.status = 'paid') >= i.total
+             status = case when (select coalesce(sum(amount),0) from installments s where s.invoice_id = i.id and s.status = 'paid')
+                             + (select coalesce(sum(amount),0) from credit_notes c where c.invoice_id = i.id) >= i.total
                            then 'paid' else 'open' end,
              updated_at = now()
        where i.id = (select invoice_id from installments where id = :id)
@@ -105,3 +176,28 @@ actions:
       id: { type: uuid }
       reference: { type: text, optional: true }
     rate_limit: 30/min
+
+  - id: issue_credit_note
+    kind: insert_data
+    table: credit_notes
+    description: Issue a credit note against an open invoice.
+    args:
+      invoice_id: {}
+      amount:     {}
+      reason:     { optional: true }
+    rate_limit: 20/min
+
+  - id: match_bank_transaction
+    kind: sql
+    description: Match a bank statement line to an open installment and record the payment.
+    args:
+      id:             {}
+      installment_id: { optional: true }
+    rate_limit: 30/min
+
+  - id: import_bank_transactions
+    kind: sql
+    description: Add parsed CSV or OFX rows to the bank statement.
+    args:
+      transactions: { type: json }
+    rate_limit: 20/min

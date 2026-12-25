@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
-export const SLUGS = ['sales-crm', 'inventory', 'billing'];
+export const SLUGS = ['command-center', 'sales-crm', 'billing', 'inventory', 'dolibarr-import', 'manifest-studio'];
 const PUBLISHED = '2026-11-18T15:00:00.000Z';
 
 export function loadApp(slug) {

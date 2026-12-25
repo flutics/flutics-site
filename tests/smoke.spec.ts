@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Frame, type Page } from '@playwright/test';
 
 const FORBIDDEN = /meadow|allan|brunstein|allanbr|app\.allanbr\.net/i;
 const ROUTES = [
@@ -110,6 +110,26 @@ async function assertImagesHaveAlt(page: Page) {
   expect(missing, 'images missing alt').toEqual([]);
 }
 
+async function demoFrame(page: Page): Promise<Frame> {
+  await page.locator('iframe').waitFor({ state: 'attached' });
+  await expect.poll(() => page.frames().find((f) => /\/apps\/[^/]+\/\?/.test(f.url()))?.url() ?? '').not.toBe('');
+  const frame = page.frames().find((f) => /\/apps\/[^/]+\/\?/.test(f.url()));
+  if (!frame) throw new Error('demo app frame did not load');
+  await frame.locator('body').waitFor();
+  return frame;
+}
+
+const FROZEN_APPS = /\b(legal|marketing|people|roadmap)\b/i;
+
+async function assertDemoFrame(frame: Frame) {
+  await expect.poll(() => frame.evaluate(() => document.body.innerText.trim().length)).toBeGreaterThan(0);
+  const overflow = await frame.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflow, 'demo app horizontal overflow').toBe(false);
+  const text = await frame.locator('body').innerText();
+  expect(text).not.toMatch(FORBIDDEN);
+  expect(text).not.toMatch(FROZEN_APPS);
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ reducedMotion: 'reduce' });
@@ -139,6 +159,10 @@ for (const viewport of VIEWPORTS) {
       await expect(suite).toContainText(/3-way/i);
       await expect(suite).toContainText(/OFX/i);
       await expect(suite).not.toContainText(/Roadmap/i);
+      const bodyText = await page.locator('body').innerText();
+      expect(bodyText).not.toMatch(FROZEN_APPS);
+      await expect(page.locator('#resources a[href="/docs/dolibarr-migration"]')).toBeVisible();
+      await expect(page.locator('#resources a[href="/docs/build-an-app"]')).toBeVisible();
     });
 
     test('/login document head and noindex', async ({ page }) => {
@@ -148,6 +172,107 @@ for (const viewport of VIEWPORTS) {
       await assertOneH1(page);
       await assertImagesHaveAlt(page);
       await assertInteractiveNames(page);
+    });
+
+    test('demo workspace lists the Business Suite apps', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/demo');
+      await expect(page).toHaveURL(/\/w\/alder\/home$/);
+      for (const name of ['Command Center', 'Sales CRM', 'Billing', 'Inventory', 'Dolibarr Import', 'Manifest Studio']) {
+        await expect(page.locator('body')).toContainText(name);
+      }
+      const body = await page.locator('body').innerText();
+      expect(body).not.toMatch(FROZEN_APPS);
+      await assertPageHealthy(page, errors);
+    });
+
+    test('demo command center KPIs and onboarding checklist', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/alder/apps/command-center');
+      const frame = await demoFrame(page);
+      await expect(frame.locator('body')).toContainText('Open pipeline');
+      await expect(frame.locator('body')).toContainText('Getting started');
+      await expect(frame.locator('body')).toContainText('1 of 6 complete');
+      await frame.getByRole('checkbox', { name: 'Preview a Dolibarr CSV map' }).click();
+      await expect(frame.locator('body')).toContainText('2 of 6 complete');
+      await assertDemoFrame(frame);
+      await assertPageHealthy(page, errors);
+    });
+
+    test('demo sales quotes convert and billing reconciles a statement', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/alder/apps/sales-crm');
+      let frame = await demoFrame(page);
+      await frame.getByRole('tab', { name: 'Quotes' }).click();
+      await frame.getByRole('button', { name: 'Convert to order' }).first().click();
+      await expect(frame.locator('body')).toContainText('Order SO-');
+      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
+      await frame.getByRole('tab', { name: 'Orders' }).click();
+      await expect(frame.locator('body')).toContainText(/SO-\d{4}-0307/);
+      await assertDemoFrame(frame);
+
+      await page.goto('/w/alder/apps/billing');
+      frame = await demoFrame(page);
+      await frame.getByRole('tab', { name: 'Credit notes' }).click();
+      await frame.getByRole('button', { name: 'Issue credit note' }).click();
+      const dialog = frame.getByRole('dialog');
+      await dialog.locator('.ant-select-selector').click();
+      await frame.locator('.ant-select-item-option').filter({ hasText: 'INV-2026-0220' }).click();
+      await dialog.locator('input[role="spinbutton"]').fill('500');
+      await dialog.locator('textarea').fill('Scratch credit');
+      await dialog.getByRole('button', { name: 'Issue credit note' }).click();
+      await expect(frame.locator('body')).toContainText(/CN-\d{4}-0042/);
+      await frame.getByRole('tab', { name: 'Bank reconciliation' }).click();
+      await frame.getByRole('button', { name: 'Match' }).first().click();
+      await expect(frame.locator('body')).toContainText('3 (1 suggested)');
+      await frame.getByRole('button', { name: 'Load OFX sample' }).click();
+      await frame.getByRole('button', { name: 'Preview transactions' }).click();
+      await frame.getByRole('button', { name: 'Add 1 to statement' }).click();
+      await expect(frame.locator('body')).toContainText('REC-2026-0444');
+      await assertDemoFrame(frame);
+      await assertPageHealthy(page, errors);
+    });
+
+    test('demo inventory 3-way match, Dolibarr mapping and Manifest Studio', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/alder/apps/inventory');
+      let frame = await demoFrame(page);
+      await frame.getByRole('tab', { name: '3-way match' }).click();
+      await expect(frame.locator('body')).toContainText('BILL-HG-1044');
+      await expect(frame.locator('body')).toContainText('Price variance');
+      await frame.getByRole('button', { name: 'Approve bill' }).click();
+      await expect(frame.locator('body')).toContainText('Approved');
+      await expect(frame.locator('body')).not.toContainText('Price variance');
+      await assertDemoFrame(frame);
+
+      await page.goto('/w/alder/apps/dolibarr-import');
+      frame = await demoFrame(page);
+      for (const label of ['Clientes', 'Contatos', 'Produtos', 'Fornecedores', 'Propostas', 'Pedidos', 'Faturas', 'Pagamentos', 'Contas a pagar']) {
+        await expect(frame.locator('body')).toContainText(label);
+      }
+      await frame.getByRole('button', { name: 'Analyze files' }).click();
+      await expect(frame.locator('body')).toContainText('Dry run complete');
+      await frame.getByText('Produtos').first().click();
+      await expect(frame.locator('body')).toContainText('Column mapping · Produtos → products');
+      await assertDemoFrame(frame);
+
+      await page.goto('/w/alder/apps/manifest-studio');
+      frame = await demoFrame(page);
+      await expect(frame.locator('body')).toContainText('Manifest valid');
+      await frame.getByRole('button', { name: 'Add a priority field to deals' }).click();
+      await expect(frame.getByRole('columnheader', { name: 'Priority' })).toBeVisible();
+      const editor = frame.getByLabel('flutics.yaml manifest source');
+      const before = await editor.inputValue();
+      expect(before).toContain('priority:');
+      await editor.fill(before.replace(/^      close_date:.*\n/m, ''));
+      await expect(frame.getByRole('columnheader', { name: 'Close date' })).toHaveCount(0);
+      await editor.fill('tables:\n  deals: [');
+      await expect(frame.locator('body')).toContainText('Invalid YAML');
+      await expect(frame.locator('body')).toContainText('Fix the manifest to update the preview');
+      await frame.getByRole('button', { name: /Reset manifest/ }).click();
+      await expect(frame.getByRole('columnheader', { name: 'Title' })).toBeVisible();
+      await assertDemoFrame(frame);
+      await assertPageHealthy(page, errors);
     });
 
     test('in-page # anchors on / resolve to ids', async ({ page }) => {

@@ -21,7 +21,7 @@ test('shell boot endpoints answer', () => {
   for (const url of ['/me', '/workspaces/alder', '/workspaces/alder/layout', '/w/alder/apps', '/w/alder/apps/billing', '/me/pins', '/permissions']) {
     assert.equal(call(db, 'GET', url).status, 200, url);
   }
-  assert.equal(call(db, 'GET', '/w/alder/apps').data.length, 3);
+  assert.equal(call(db, 'GET', '/w/alder/apps').data.length, 6);
   assert.equal(call(db, 'GET', '/w/other/apps').status, 404);
   assert.equal(call(db, 'GET', '/admin/anything').status, 404);
   assert.equal(call(db, 'POST', '/me/tokens', {}).status, 403);
@@ -83,6 +83,106 @@ test('layout and theme persist on the state', () => {
   call(db, 'PUT', '/workspaces/alder/layout', { tabs: ['billing'] });
   call(db, 'PUT', '/me/prefs', { theme: 'dark' });
   assert.deepEqual([call(db, 'GET', '/workspaces/alder/layout').data.tabs, call(db, 'GET', '/me').data.prefs.theme], [['billing'], 'dark']);
+});
+
+test('quotes convert to orders and mark onboarding', () => {
+  const db = seed();
+  const before = rt(db, 'sales-crm', 'queries', 'list_orders').data.row_count;
+  const order = rt(db, 'sales-crm', 'actions', 'convert_quote', { id: 'q-1' }).data.rows[0];
+  assert.match(order.number, /^SO-2026-/);
+  assert.equal(order.total, 14680);
+  assert.equal(rt(db, 'sales-crm', 'queries', 'list_orders').data.row_count, before + 1);
+  const quote = rt(db, 'sales-crm', 'queries', 'list_quotes').data.rows.find((q: any) => q.id === 'q-1');
+  assert.deepEqual([quote.status, quote.order_number], ['accepted', order.number]);
+  assert.equal(rt(db, 'sales-crm', 'actions', 'convert_quote', { id: 'q-1' }).status, 400);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-quote')!.done, true);
+});
+
+test('three-way match flags a price variance and can approve it', () => {
+  const db = seed();
+  const rows = rt(db, 'inventory', 'queries', 'three_way_match').data.rows;
+  assert.ok(rows.some((r: any) => r.po_number === 'PO-26-0029' && r.status === 'matched'));
+  const variance = rows.find((r: any) => r.status === 'price_variance');
+  assert.deepEqual([variance.bill_number, variance.line_no], ['BILL-HG-1044', 2]);
+  assert.equal(rt(db, 'inventory', 'queries', 'three_way_summary').data.rows[0].exceptions, 1);
+  assert.equal(rt(db, 'inventory', 'actions', 'approve_supplier_bill', { id: 'b-2' }).status, 200);
+  assert.equal(rt(db, 'inventory', 'queries', 'three_way_summary').data.rows[0].exceptions, 0);
+  assert.equal(
+    rt(db, 'inventory', 'queries', 'three_way_match').data.rows.find((r: any) => r.bill_number === 'BILL-HG-1044' && r.line_no === 2).status,
+    'approved',
+  );
+  assert.equal(rt(db, 'inventory', 'actions', 'approve_supplier_bill', { id: 'b-1' }).status, 400);
+});
+
+test('credit notes reduce receivables and settle invoices', () => {
+  const db = seed();
+  const before = rt(db, 'billing', 'queries', 'get_invoice', { id: 'v-220' }).data.rows[0];
+  assert.equal(before.outstanding, 11250);
+  assert.equal(rt(db, 'billing', 'actions', 'issue_credit_note', { invoice_id: 'v-220', amount: 250, reason: 'Goodwill' }).status, 200);
+  const after = rt(db, 'billing', 'queries', 'get_invoice', { id: 'v-220' }).data.rows[0];
+  assert.deepEqual([after.credits, after.outstanding], [1500, 11000]);
+  assert.equal(rt(db, 'billing', 'actions', 'issue_credit_note', { invoice_id: 'v-220', amount: 999999 }).status, 400);
+  assert.equal(rt(db, 'billing', 'actions', 'issue_credit_note', { invoice_id: 'v-220', amount: 11000 }).status, 200);
+  assert.equal(rt(db, 'billing', 'queries', 'get_invoice', { id: 'v-220' }).data.rows[0].status, 'paid');
+  const summary = rt(db, 'billing', 'queries', 'receivable_summary').data.rows[0];
+  assert.ok(summary.outstanding > 0 && summary.open_invoices > 0);
+});
+
+test('bank statement matches record a payment once', () => {
+  const db = seed();
+  const rows = rt(db, 'billing', 'queries', 'list_bank_transactions').data.rows;
+  const txn = rows.find((r: any) => r.id === 't-2');
+  assert.equal(txn.suggestion.installment_id, 'n-4');
+  assert.equal(rt(db, 'billing', 'actions', 'match_bank_transaction', { id: 't-2' }).status, 200);
+  assert.equal(rt(db, 'billing', 'actions', 'match_bank_transaction', { id: 't-2' }).status, 409);
+  const invoice = rt(db, 'billing', 'queries', 'get_invoice', { id: 'v-214' }).data.rows[0];
+  assert.deepEqual([invoice.paid, invoice.outstanding], [28295, 28295]);
+  assert.equal(rt(db, 'billing', 'actions', 'match_bank_transaction', { id: 't-4' }).status, 400);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-reconcile')!.done, true);
+});
+
+test('imported bank rows are validated and deduplicated', () => {
+  const db = seed();
+  const batch = [
+    { date: '2026-12-22', description: 'ACH NORTH LIGHT', amount: 410.5, reference: 'R-1' },
+    { date: '2026-12-22', description: 'ACH NORTH LIGHT', amount: 410.5, reference: 'R-1' },
+  ];
+  assert.equal(rt(db, 'billing', 'actions', 'import_bank_transactions', { transactions: batch }).data.row_count, 1);
+  assert.equal(rt(db, 'billing', 'actions', 'import_bank_transactions', { transactions: batch }).data.row_count, 0);
+  assert.equal(
+    rt(db, 'billing', 'actions', 'import_bank_transactions', { transactions: [{ date: '2026-02-30', description: 'Bad', amount: 5 }] }).status,
+    400,
+  );
+});
+
+test('command center summary and onboarding toggle', () => {
+  const db = seed();
+  const summary = rt(db, 'command-center', 'queries', 'dashboard_summary').data.rows[0];
+  assert.ok(summary.open_pipeline > 0 && summary.open_receivables > 0 && summary.stock_alerts > 0);
+  rt(db, 'command-center', 'actions', 'set_onboarding_step', { id: 'step-import', done: true });
+  assert.equal(rt(db, 'command-center', 'queries', 'list_onboarding').data.rows.find((s: any) => s.id === 'step-import').done, true);
+  rt(db, 'command-center', 'actions', 'set_onboarding_step', { id: 'step-import', done: false });
+  assert.equal(rt(db, 'command-center', 'queries', 'list_onboarding').data.rows.find((s: any) => s.id === 'step-import').done, false);
+});
+
+test('Dolibarr preview maps nine entities', () => {
+  const db = seed();
+  const entities = rt(db, 'dolibarr-import', 'queries', 'list_import_entities').data.rows;
+  assert.deepEqual(
+    entities.map((e: any) => e.key),
+    ['customers', 'contacts', 'products', 'suppliers', 'quotes', 'orders', 'invoices', 'payments', 'supplierBills'],
+  );
+  assert.ok(entities.every((e: any) => e.mapping.length > 0 && e.source_rows > 0 && e.new_rows >= 0));
+  assert.equal(rt(db, 'dolibarr-import', 'queries', 'list_import_runs').data.row_count, 2);
+  assert.equal(rt(db, 'dolibarr-import', 'actions', 'record_import_preview').status, 200);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-import')!.done, true);
+});
+
+test('manifest preview returns deals and records edits', () => {
+  const db = seed();
+  assert.ok(rt(db, 'manifest-studio', 'queries', 'preview_deals').data.row_count > 0);
+  assert.equal(rt(db, 'manifest-studio', 'actions', 'record_manifest_edit', { summary: 'Add priority' }).status, 200);
+  assert.equal(db.onboarding_tasks.find((s) => s.id === 'step-manifest')!.done, true);
 });
 
 test('seed data carries no personal names or old branding', () => {

@@ -24,6 +24,9 @@ const find = <T extends Record<string, any>>(list: T[], id: unknown, what: strin
 
 // The round trip rejects days that do not exist, such as 02-30.
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+const today = () => new Date().toISOString().slice(0, 10);
+const money2 = (n: unknown) => Math.round(Number(n) * 100) / 100;
+const pad4 = (n: number) => String(n).padStart(4, '0');
 
 function dealFields(db: State, a: any) {
   const out: Record<string, any> = {};
@@ -47,18 +50,171 @@ function dealFields(db: State, a: any) {
   return out;
 }
 
-const invoiceView = (v: any) => ({ ...v, outstanding: v.total - v.paid });
 const bySeq = (key: string) => (a: any, b: any) => a[key] - b[key];
 const poView = (db: State, po: any) => {
   const s = find(db.suppliers, po.supplier_id, 'Supplier');
   return { ...po, supplier: s.name, city: s.city, state: s.state, line_count: db.purchase_order_lines.filter((l) => l.purchase_order_id === po.id).length };
 };
+
 function situation(i: any) {
   if (i.on_hand <= 0) return 'out';
   if (i.on_hand - i.reserved < 0) return 'short';
   return i.on_hand < i.min_qty ? 'below_min' : 'ok';
 }
 const RANK = ['out', 'short', 'below_min', 'ok'];
+
+function markStep(db: State, id: string) {
+  const step = db.onboarding_tasks.find((s) => s.id === id);
+  if (step) step.done = true;
+}
+
+function invoiceCredits(db: State, invoiceId: string) {
+  return money2(db.credit_notes.filter((c) => c.invoice_id === invoiceId && c.status === 'issued').reduce((n, c) => n + Number(c.amount), 0));
+}
+function refreshInvoice(db: State, invoice: any) {
+  const paid = db.installments.filter((n) => n.invoice_id === invoice.id && n.status === 'paid').reduce((s, n) => s + Number(n.amount), 0);
+  invoice.paid = money2(paid);
+  const credits = invoiceCredits(db, invoice.id);
+  invoice.status = invoice.paid + credits >= Number(invoice.total) - 0.005 ? 'paid' : 'open';
+  return invoice;
+}
+const invoiceView = (db: State, v: any) => {
+  const credits = invoiceCredits(db, v.id);
+  return { ...v, credits, outstanding: money2(Math.max(Number(v.total) - Number(v.paid) - credits, 0)) };
+};
+
+function threeWayRows(db: State) {
+  const out: any[] = [];
+  for (const po of db.purchase_orders) {
+    const supplier = db.suppliers.find((s) => s.id === po.supplier_id);
+    const bill = db.supplier_bills.find((b) => b.purchase_order_id === po.id) ?? null;
+    for (const line of db.purchase_order_lines.filter((l) => l.purchase_order_id === po.id)) {
+      const item = find(db.items, line.item_id, 'Item');
+      const bl = bill ? db.supplier_bill_lines.find((l) => l.bill_id === bill.id && l.line_no === line.line_no) ?? null : null;
+      let status: string;
+      if (!bill || !bl) status = 'awaiting_bill';
+      else if (Number(line.received_qty) < Number(line.qty)) status = 'awaiting_receipt';
+      else {
+        const qtyVar = Number(bl.qty) !== Number(line.qty);
+        const priceVar = bl.unit_price == null || Math.abs(Number(bl.unit_price) - Number(line.unit_price)) > 0.005;
+        if (qtyVar || priceVar) status = bill.status === 'approved' ? 'approved' : qtyVar ? 'qty_variance' : 'price_variance';
+        else status = 'matched';
+      }
+      out.push({
+        purchase_order_id: po.id,
+        po_number: po.number,
+        po_status: po.status,
+        supplier: supplier?.name ?? '',
+        bill_id: bill?.id ?? null,
+        bill_number: bill?.number ?? null,
+        bill_status: bill?.status ?? null,
+        line_no: line.line_no,
+        sku: item.sku,
+        item: item.name,
+        ordered_qty: line.qty,
+        received_qty: line.received_qty,
+        billed_qty: bl?.qty ?? null,
+        po_unit_price: line.unit_price,
+        bill_unit_price: bl?.unit_price ?? null,
+        status,
+      });
+    }
+  }
+  return out.sort((a, b) => b.po_number.localeCompare(a.po_number) || a.line_no - b.line_no);
+}
+
+const DOLIBARR_ENTITIES = [
+  {
+    key: 'customers',
+    label: 'Clientes',
+    field: 'customers',
+    target: 'Sales companies and Billing clients',
+    headers: 'Id;Nome;Código de Cliente;Phone;E-mail',
+    mapping: [['Id', 'external_ref'], ['Nome', 'name'], ['Código de Cliente', 'code'], ['Phone', 'phone'], ['E-mail', 'email']],
+    source_rows: 148,
+    existing: (db: State) => db.companies.length,
+  },
+  {
+    key: 'contacts',
+    label: 'Contatos',
+    field: 'contacts',
+    target: 'Sales contacts linked to companies',
+    headers: 'ID do contato;Sobrenome;Primeiro nome;Cargo;EMail;Phone;ID da empresa',
+    mapping: [['ID do contato', 'external_ref'], ['Primeiro nome + Sobrenome', 'name'], ['Cargo', 'title'], ['EMail', 'email'], ['Phone', 'phone'], ['ID da empresa', 'company']],
+    source_rows: 212,
+    existing: () => 0, // no contacts table in the demo workspace
+  },
+  {
+    key: 'products',
+    label: 'Produtos',
+    field: 'products',
+    target: 'Sales products and Inventory items',
+    headers: 'Id;Ref.;Label;Type;Preço Unit. (liq.)',
+    mapping: [['Ref.', 'sku'], ['Label', 'name'], ['Type', 'kind'], ['Preço Unit. (liq.)', 'unit_price']],
+    source_rows: 96,
+    existing: (db: State) => db.items.length,
+  },
+  {
+    key: 'suppliers',
+    label: 'Fornecedores',
+    field: 'suppliers',
+    target: 'Inventory suppliers and Billing supplier bills',
+    headers: 'Id;Nome;Código de fornecedor;Phone;E-mail;Condições de pagamento',
+    mapping: [['Id', 'external_ref'], ['Nome', 'name'], ['Código de fornecedor', 'code'], ['E-mail', 'email'], ['Condições de pagamento', 'payment_terms']],
+    source_rows: 37,
+    existing: (db: State) => db.suppliers.length,
+  },
+  {
+    key: 'quotes',
+    label: 'Propostas',
+    field: 'quotes',
+    target: 'Sales quotes, one row per line item',
+    headers: 'Ref. proposta;Company name;Status;Data proposta;Ref. produto;Quantidade;Preço Unit. (liq.)',
+    mapping: [['Ref. proposta', 'number'], ['Company name', 'company'], ['Data proposta', 'issue_date'], ['Ref. produto', 'sku'], ['Quantidade', 'qty'], ['Preço Unit. (liq.)', 'unit_price']],
+    source_rows: 64,
+    existing: (db: State) => db.quotes.length,
+  },
+  {
+    key: 'orders',
+    label: 'Pedidos',
+    field: 'orders',
+    target: 'Sales orders linked to their quote',
+    headers: 'Ref. pedido;Company name;Ref. proposta;Data de entrega;Ref. produto;Quantidade;Preço Unit. (liq.)',
+    mapping: [['Ref. pedido', 'number'], ['Company name', 'company'], ['Ref. proposta', 'quote'], ['Data de entrega', 'due_date'], ['Ref. produto', 'sku'], ['Quantidade', 'qty']],
+    source_rows: 81,
+    existing: (db: State) => db.sales_orders.length,
+  },
+  {
+    key: 'invoices',
+    label: 'Faturas',
+    field: 'invoices',
+    target: 'Billing invoices with paid state',
+    headers: 'ID fatura;Ref. fatura;Company name;Data Vencimento;Total;Status da fatura',
+    mapping: [['ID fatura / Ref. fatura', 'number'], ['Company name', 'company'], ['Data Vencimento', 'due_date'], ['Total', 'total'], ['Status da fatura', 'status']],
+    source_rows: 142,
+    existing: (db: State) => db.invoices.length,
+  },
+  {
+    key: 'payments',
+    label: 'Pagamentos',
+    field: 'payments',
+    target: 'Billing invoice payments',
+    headers: 'ID pagamento;Ref. fatura;Valor Pagamento;Date of payment;Forma de pagamento',
+    mapping: [['ID pagamento', 'external_ref'], ['Ref. fatura', 'invoice'], ['Valor Pagamento', 'amount'], ['Date of payment', 'paid_at'], ['Forma de pagamento', 'method']],
+    source_rows: 119,
+    existing: (db: State) => db.installments.filter((i) => i.status === 'paid').length,
+  },
+  {
+    key: 'supplierBills',
+    label: 'Contas a pagar',
+    field: 'supplierBills',
+    target: 'Billing supplier bills matched to purchase orders',
+    headers: 'Id;Ref. fatura fornecedor;Fornecedor;Data Vencimento;Total;Status',
+    mapping: [['Ref. fatura fornecedor', 'number'], ['Fornecedor', 'supplier'], ['Data Vencimento', 'due_date'], ['Total', 'total'], ['Status', 'status']],
+    source_rows: 58,
+    existing: (db: State) => db.supplier_bills.length,
+  },
+];
 
 type Endpoint = (db: State, args: any) => any[];
 
@@ -82,6 +238,23 @@ export const queries: Record<string, Record<string, Endpoint>> = {
       }),
     my_open_deals: (db) => db.deals.filter((d) => d.owner_id === USER.id && d.stage !== 'won' && d.stage !== 'lost'),
     list_owners: () => TEAM.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+    list_quotes: (db) =>
+      db.quotes
+        .map((q): any => ({
+          ...q,
+          company: find(db.companies, q.company_id, 'Company').name,
+          deal: q.deal_id ? db.deals.find((d) => d.id === q.deal_id)?.title ?? null : null,
+          order_number: db.sales_orders.find((o) => o.quote_id === q.id)?.number ?? null,
+        }))
+        .sort((a, b) => b.issue_date.localeCompare(a.issue_date) || b.number.localeCompare(a.number)),
+    list_orders: (db) =>
+      db.sales_orders
+        .map((o): any => ({
+          ...o,
+          company: find(db.companies, o.company_id, 'Company').name,
+          quote_number: o.quote_id ? db.quotes.find((q) => q.id === o.quote_id)?.number ?? null : null,
+        }))
+        .sort((a, b) => b.order_date.localeCompare(a.order_date) || b.number.localeCompare(a.number)),
   },
   inventory: {
     list_stock: (db) =>
@@ -98,12 +271,112 @@ export const queries: Record<string, Record<string, Endpoint>> = {
           const item = find(db.items, l.item_id, 'Item');
           return { ...l, sku: item.sku, item: item.name };
         }),
+    three_way_match: (db) => threeWayRows(db),
+    three_way_summary: (db) => {
+      const rows = threeWayRows(db);
+      const count = (...statuses: string[]) => rows.filter((r) => statuses.includes(r.status)).length;
+      return [{ matched: count('matched', 'approved'), exceptions: count('price_variance', 'qty_variance'), awaiting: count('awaiting_receipt', 'awaiting_bill'), lines: rows.length }];
+    },
   },
   billing: {
-    list_invoices: (db) => db.invoices.map(invoiceView).sort((a, b) => b.issue_date.localeCompare(a.issue_date)),
-    get_invoice: (db, a) => db.invoices.filter((v) => v.id === a.id).map(invoiceView),
+    list_invoices: (db) => db.invoices.map((v) => invoiceView(db, v)).sort((a, b) => b.issue_date.localeCompare(a.issue_date)),
+    get_invoice: (db, a) => db.invoices.filter((v) => v.id === a.id).map((v) => invoiceView(db, v)),
     list_invoice_lines: (db, a) => db.invoice_lines.filter((l) => l.invoice_id === a.id).sort(bySeq('line_no')),
     list_installments: (db, a) => db.installments.filter((n) => n.invoice_id === a.id).sort(bySeq('seq')),
+    list_open_installments: (db) =>
+      db.installments
+        .filter((n) => n.status === 'open')
+        .map((n): any => {
+          const inv = db.invoices.find((v) => v.id === n.invoice_id);
+          return { ...n, invoice_id: n.invoice_id, invoice_number: inv?.number ?? '', account_name: inv?.account_name ?? '' };
+        })
+        .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.invoice_number.localeCompare(b.invoice_number)),
+    receivable_summary: (db) => {
+      const views = db.invoices.map((v) => invoiceView(db, v)).filter((v) => v.outstanding > 0.004);
+      const now = today();
+      let overdue = 0;
+      for (const v of views) {
+        overdue += db.installments
+          .filter((n) => n.invoice_id === v.id && n.status === 'open' && n.due_date < now)
+          .reduce((s, n) => s + Number(n.amount), 0);
+      }
+      return [{ open_invoices: views.length, outstanding: money2(views.reduce((s, v) => s + v.outstanding, 0)), overdue: money2(overdue) }];
+    },
+    list_credit_notes: (db) =>
+      db.credit_notes
+        .map((c): any => ({ ...c, invoice_number: db.invoices.find((v) => v.id === c.invoice_id)?.number ?? '' }))
+        .sort((a, b) => b.issue_date.localeCompare(a.issue_date) || b.number.localeCompare(a.number)),
+    list_bank_transactions: (db) => {
+      const open = db.installments.filter((n) => n.status === 'open');
+      return db.bank_transactions
+        .map((t): any => {
+          const matched = t.matched_installment_id ? db.installments.find((n) => n.id === t.matched_installment_id) : null;
+          const matchedInvoice = matched ? db.invoices.find((v) => v.id === matched.invoice_id) : null;
+          const suggestion =
+            !matched && Number(t.amount) > 0
+              ? open.find((n) => Math.abs(Number(n.amount) - Number(t.amount)) < 0.005) ?? null
+              : null;
+          const suggestedInv = suggestion ? db.invoices.find((v) => v.id === suggestion.invoice_id) : null;
+          return {
+            ...t,
+            matched: !!matched,
+            matched_invoice_number: matchedInvoice?.number ?? null,
+            suggestion: suggestion
+              ? {
+                  installment_id: suggestion.id,
+                  invoice_id: suggestion.invoice_id,
+                  invoice_number: suggestedInv?.number ?? '',
+                  account_name: suggestedInv?.account_name ?? '',
+                  due_date: suggestion.due_date,
+                  amount: suggestion.amount,
+                }
+              : null,
+          };
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    },
+  },
+  'command-center': {
+    dashboard_summary: (db) => {
+      const openPipeline = db.deals.filter((d) => d.stage !== 'won' && d.stage !== 'lost').reduce((n, d) => n + (d.amount ?? 0), 0);
+      const wonValue = db.deals.filter((d) => d.stage === 'won').reduce((n, d) => n + (d.amount ?? 0), 0);
+      const openReceivables = db.invoices.map((v) => invoiceView(db, v)).reduce((n, v) => n + v.outstanding, 0);
+      const stockAlerts = db.items.filter((i) => situation(i) !== 'ok').length;
+      const openOrders = db.sales_orders.filter((o) => o.status !== 'invoiced' && o.status !== 'cancelled').length;
+      const quotesWaiting = db.quotes.filter((q) => q.status === 'sent').length;
+      return [{ open_pipeline: money2(openPipeline), won_value: money2(wonValue), open_receivables: money2(openReceivables), stock_alerts: stockAlerts, open_orders: openOrders, quotes_waiting: quotesWaiting }];
+    },
+    list_onboarding: (db) => [...db.onboarding_tasks].sort((a, b) => a.seq - b.seq).map((s) => ({ ...s })),
+  },
+  'dolibarr-import': {
+    list_import_entities: (db) =>
+      DOLIBARR_ENTITIES.map((e) => {
+        const existing = e.existing(db);
+        return {
+          key: e.key,
+          label: e.label,
+          field: e.field,
+          target: e.target,
+          headers: e.headers,
+          mapping: e.mapping.map(([from, to]) => ({ from, to })),
+          source_rows: e.source_rows,
+          existing,
+          new_rows: Math.max(e.source_rows - existing, 0),
+          errors: 0,
+        };
+      }),
+    list_import_runs: (db) => [...db.import_runs].sort((a, b) => b.started_at.localeCompare(a.started_at)),
+  },
+  'manifest-studio': {
+    preview_deals: (db) =>
+      db.deals
+        .map((d): any => ({
+          ...d,
+          company: find(db.companies, d.company_id, 'Company').name,
+          owner_name: TEAM.find((u) => u.id === d.owner_id)?.name ?? null,
+        }))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, 8),
   },
 };
 
@@ -134,6 +407,30 @@ export const actions: Record<string, Record<string, Endpoint>> = {
       db.companies.push(company);
       return [company];
     },
+    convert_quote(db, a) {
+      const quote = find(db.quotes, a.id, 'Quote');
+      if (quote.status !== 'sent') fail(400, 'Only sent quotes can be converted');
+      if (db.sales_orders.some((o) => o.quote_id === quote.id)) fail(409, 'Quote already has an order');
+      const year = today().slice(0, 4);
+      const max = db.sales_orders.reduce((n, o) => {
+        const match = String(o.number).match(/-(\d+)$/);
+        return Math.max(n, match ? Number(match[1]) : 0);
+      }, 0);
+      const order = {
+        id: crypto.randomUUID(),
+        number: `SO-${year}-${pad4(max + 1)}`,
+        company_id: quote.company_id,
+        quote_id: quote.id,
+        status: 'open',
+        order_date: today(),
+        due_date: quote.valid_until ?? null,
+        total: quote.total,
+      };
+      db.sales_orders.push(order);
+      quote.status = 'accepted';
+      markStep(db, 'step-quote');
+      return [order];
+    },
   },
   inventory: {
     receive_purchase_order(db, a) {
@@ -146,7 +443,15 @@ export const actions: Record<string, Record<string, Endpoint>> = {
         line.received_qty = line.qty;
       }
       po.status = 'received';
+      markStep(db, 'step-receive');
       return [po];
+    },
+    approve_supplier_bill(db, a) {
+      const bill = find(db.supplier_bills, a.id, 'Supplier bill');
+      if (bill.status === 'approved') return [bill];
+      if (bill.status !== 'exception') fail(400, 'Only bills with a variance need approval');
+      bill.status = 'approved';
+      return [bill];
     },
   },
   billing: {
@@ -154,9 +459,91 @@ export const actions: Record<string, Record<string, Endpoint>> = {
       const part = find(db.installments, a.id, 'Installment');
       if (part.status !== 'paid') Object.assign(part, { status: 'paid', reference: String(a.reference ?? '').slice(0, 80) || part.reference });
       const invoice = find(db.invoices, part.invoice_id, 'Invoice');
-      invoice.paid = db.installments.filter((n) => n.invoice_id === invoice.id && n.status === 'paid').reduce((sum, n) => sum + n.amount, 0);
-      invoice.status = invoice.paid >= invoice.total ? 'paid' : 'open';
+      refreshInvoice(db, invoice);
       return [invoice];
+    },
+    issue_credit_note(db, a) {
+      const invoice = find(db.invoices, a.invoice_id, 'Invoice');
+      const amount = money2(a.amount);
+      if (!Number.isFinite(amount) || amount <= 0) fail(400, 'Amount must be greater than zero');
+      if (amount > invoiceView(db, invoice).outstanding + 0.005) fail(400, 'Credit note exceeds outstanding balance');
+      const reason = String(a.reason ?? '').trim().slice(0, 200) || 'Credit note';
+      const max = db.credit_notes.reduce((n, c) => {
+        const match = String(c.number).match(/-(\d+)$/);
+        return Math.max(n, match ? Number(match[1]) : 0);
+      }, 0);
+      const credit = {
+        id: crypto.randomUUID(),
+        number: `CN-${today().slice(0, 4)}-${pad4(max + 1)}`,
+        invoice_id: invoice.id,
+        account_name: invoice.account_name,
+        issue_date: today(),
+        amount,
+        reason,
+        status: 'issued',
+      };
+      db.credit_notes.push(credit);
+      refreshInvoice(db, invoice);
+      return [credit];
+    },
+    match_bank_transaction(db, a) {
+      const txn = find(db.bank_transactions, a.id, 'Bank transaction');
+      if (txn.matched_installment_id) fail(409, 'Transaction is already matched');
+      if (Number(txn.amount) <= 0) fail(400, 'Only incoming transactions can be matched');
+      const suggested = db.installments.find((n) => n.status === 'open' && Math.abs(Number(n.amount) - Number(txn.amount)) < 0.005);
+      const part = a.installment_id ? find(db.installments, a.installment_id, 'Installment') : suggested ?? fail(400, 'No open installment matches this amount');
+      if (part.status === 'paid') fail(409, 'Installment is already paid');
+      if (Math.abs(Number(part.amount) - Number(txn.amount)) > 0.005) fail(400, 'Transaction amount does not match the installment');
+      const reference = `Bank: ${txn.reference || txn.description}`.slice(0, 80);
+      Object.assign(part, { status: 'paid', reference });
+      txn.matched_installment_id = part.id;
+      refreshInvoice(db, find(db.invoices, part.invoice_id, 'Invoice'));
+      markStep(db, 'step-reconcile');
+      return [txn, part];
+    },
+    import_bank_transactions(db, a) {
+      if (!Array.isArray(a.transactions)) fail(400, 'Transactions must be a list');
+      const incoming = a.transactions.slice(0, 200);
+      const keyOf = (date: string, amount: number, reference: string | null, description: string) => `${date}|${amount.toFixed(2)}|${reference ?? description.trim().toUpperCase()}`;
+      const seen = new Set(db.bank_transactions.map((t) => keyOf(t.date, Number(t.amount), t.reference ?? null, t.description)));
+      const added: any[] = [];
+      for (const raw of incoming) {
+        if (!raw || typeof raw !== 'object') fail(400, 'Invalid transaction row');
+        const date = String(raw.date ?? '').slice(0, 10);
+        if (!isDate(date)) fail(400, 'Transaction date must be YYYY-MM-DD');
+        const description = String(raw.description ?? '').trim();
+        if (!description || description.length > 200) fail(400, 'Description must be 1 to 200 characters');
+        const amount = money2(raw.amount);
+        if (!Number.isFinite(amount) || amount === 0) fail(400, 'Transaction amount must be non-zero');
+        const reference = raw.reference ? String(raw.reference).trim().slice(0, 80) : null;
+        const key = keyOf(date, amount, reference, description);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const row = { id: crypto.randomUUID(), date, description, amount, reference, matched_installment_id: null };
+        added.push(row);
+      }
+      db.bank_transactions.push(...added);
+      return added;
+    },
+  },
+  'command-center': {
+    set_onboarding_step(db, a) {
+      const step = find(db.onboarding_tasks, a.id, 'Step');
+      step.done = typeof a.done === 'boolean' ? a.done : !step.done;
+      return [step];
+    },
+  },
+  'dolibarr-import': {
+    record_import_preview(db) {
+      markStep(db, 'step-import');
+      return [{ ok: true }];
+    },
+  },
+  'manifest-studio': {
+    record_manifest_edit(db, a) {
+      if (a.summary != null && String(a.summary).length > 200) fail(400, 'Summary must be 200 characters or less');
+      markStep(db, 'step-manifest');
+      return [{ ok: true }];
     },
   },
 };
@@ -215,8 +602,9 @@ function route(db: State, apps: AppMeta[], origin: string, method: string, path:
   const rt = path.match(/^\/rt\/apps\/([^/]+)\/(queries|actions)\/(\w+)$/);
   if (rt && method === 'POST') {
     const [, id, kind, name] = rt;
-    const table = (kind === 'queries' ? queries : actions)[appBy('id', id).slug];
-    if (!Object.hasOwn(table, name)) fail(404, `Unknown endpoint ${name}`);
+    const slug = appBy('id', id).slug;
+    const table = (kind === 'queries' ? queries : actions)[slug];
+    if (!table || !Object.hasOwn(table, name)) fail(404, `Unknown endpoint ${name}`);
     const rows = table[name](db, body?.args ?? {});
     return { columns: Object.keys(rows[0] ?? {}).map((n) => ({ name: n })), rows: structuredClone(rows), row_count: rows.length, ms: 1 };
   }

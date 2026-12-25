@@ -58,6 +58,31 @@ tables:
       insert: "true"
       update: "true"
 
+  supplier_bills:
+    columns:
+      number:            { type: text, required: true, unique: true }
+      supplier_id:       { type: ref, table: suppliers, required: true }
+      purchase_order_id: { type: ref, table: purchase_orders, required: true }
+      status:            { type: enum, values: [matched, exception, approved, paid], default: matched }
+      bill_date:         { type: date }
+      due_date:          { type: date }
+      total:             { type: "numeric(12,2)", default: 0 }
+    rls:
+      select: "true"
+      insert: "true"
+      update: "true"
+
+  supplier_bill_lines:
+    columns:
+      bill_id:    { type: ref, table: supplier_bills, required: true, on_delete: cascade }
+      line_no:    { type: int, required: true }
+      item_id:    { type: ref, table: items, required: true }
+      qty:        { type: "numeric(12,2)", required: true }
+      unit_price: { type: "numeric(12,2)" }
+    rls:
+      select: "true"
+      insert: "true"
+
 queries:
   - id: list_stock
     sql: |
@@ -112,6 +137,30 @@ queries:
       id: { type: uuid }
     rate_limit: 60/min
 
+  - id: three_way_match
+    sql: |
+      select po.number as po_number, s.name as supplier, po.status as po_status,
+             b.number as bill_number, b.status as bill_status,
+             l.line_no, i.sku, i.name as item, l.qty as ordered_qty, l.received_qty,
+             l.unit_price as po_unit_price, bl.qty as billed_qty, bl.unit_price as bill_unit_price
+      from purchase_order_lines l
+      join purchase_orders po on po.id = l.purchase_order_id
+      join suppliers s on s.id = po.supplier_id
+      join items i on i.id = l.item_id
+      left join supplier_bills b on b.purchase_order_id = po.id
+      left join supplier_bill_lines bl on bl.bill_id = b.id and bl.line_no = l.line_no
+      order by po.number desc, l.line_no
+    rate_limit: 60/min
+
+  - id: three_way_summary
+    sql: |
+      select
+        count(*) filter (where status = 'matched') as matched,
+        count(*) filter (where status in ('price_variance', 'qty_variance')) as exceptions,
+        count(*) filter (where status in ('awaiting_receipt', 'awaiting_bill')) as awaiting
+      from three_way_match
+    rate_limit: 60/min
+
 actions:
   - id: receive_purchase_order
     kind: sql
@@ -128,4 +177,12 @@ actions:
       update purchase_orders set status = 'received', updated_at = now() where id = :id and status <> 'received'
     args:
       id: { type: uuid }
+    rate_limit: 20/min
+
+  - id: approve_supplier_bill
+    kind: merge_data
+    table: supplier_bills
+    description: Approve a supplier bill with a price or quantity variance.
+    args:
+      id: {}
     rate_limit: 20/min

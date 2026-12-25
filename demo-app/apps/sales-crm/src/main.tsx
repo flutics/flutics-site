@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { App, Avatar, Button, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
+import { App, Avatar, Button, DatePicker, Drawer, Flex, Form, Grid, Input, InputNumber, Popconfirm, Segmented, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useAction, useQuery, useUser, toast } from '@flutics/sdk';
@@ -17,16 +17,46 @@ type Deal = {
   updated_at: string;
   total: number;
 };
+type Quote = {
+  id: string;
+  number: string;
+  company: string;
+  deal: string | null;
+  status: string;
+  issue_date: string | null;
+  valid_until: string | null;
+  total: number;
+  order_number: string | null;
+};
+type SalesOrder = {
+  id: string;
+  number: string;
+  company: string;
+  quote_number: string | null;
+  status: string;
+  order_date: string | null;
+  due_date: string | null;
+  total: number;
+};
 
 const STAGES = ['lead', 'qualified', 'proposal', 'won', 'lost'];
 const STAGE_COLOR: Record<string, string | undefined> = { lead: undefined, qualified: 'blue', proposal: 'purple', won: 'green', lost: 'red' };
+const QUOTE_COLOR: Record<string, string | undefined> = { draft: undefined, sent: 'gold', accepted: 'green', declined: 'red' };
+const ORDER_COLOR: Record<string, string | undefined> = { open: 'blue', in_production: 'purple', shipped: 'cyan', invoiced: 'green', cancelled: 'red' };
 const PALETTE = ['#6366f1', '#0ea5e9', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#64748b'];
 const PAGE = 10;
+const wide = ['md' as const];
 
 const money = (n: number | null) => (n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }));
 const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const colorFor = (n: string) => PALETTE[n.charCodeAt(0) % PALETTE.length];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const dateOnly = (v: string | null) => {
+  if (!v) return '—';
+  const s = String(v).slice(0, 10);
+  const [y, m, d] = s.split('-');
+  return y && m && d ? `${m}/${d}/${y}` : s;
+};
 
 function ago(ts: string) {
   const d = dayjs(ts);
@@ -53,7 +83,7 @@ function Person({ name }: { name: string | null }) {
   );
 }
 
-export default function SalesCRM() {
+function DealsTab() {
   const { message } = App.useApp();
   const user = useUser();
   // Phones: two columns, with the rest under the deal title, so nothing scrolls sideways.
@@ -69,6 +99,7 @@ export default function SalesCRM() {
     [stage, search, page],
   );
   const deals = useQuery('list_deals', args);
+  const summary = useQuery('pipeline_summary');
   const companies = useQuery('list_companies');
   const owners = useQuery('list_owners');
   const create = useAction('create_deal');
@@ -77,6 +108,10 @@ export default function SalesCRM() {
 
   const rows = deals.rows as Deal[];
   const total = rows.length ? Number(rows[0].total) : 0;
+  const summaryRows = (summary.rows ?? []) as { stage: string; deals: number; amount: number }[];
+  const openSummary = summaryRows.filter((s) => !['won', 'lost'].includes(s.stage));
+  const openValue = openSummary.reduce((n, s) => n + Number(s.amount), 0);
+  const openCount = openSummary.reduce((n, s) => n + Number(s.deals), 0);
   // A delete or edit can empty the last page; keyed on data so stale rows never trigger it.
   useEffect(() => {
     if (deals.data && !rows.length && page > 1) setPage(page - 1);
@@ -107,6 +142,7 @@ export default function SalesCRM() {
       }
       setEditing(null);
       deals.refetch();
+      summary.refetch();
     } catch (e: any) {
       message.error(e.message);
     }
@@ -119,12 +155,12 @@ export default function SalesCRM() {
       toast('Deal deleted');
       setEditing(null);
       deals.refetch();
+      summary.refetch();
     } catch (e: any) {
       message.error(e.status === 404 || e.status === 403 ? 'Only Sales Ops can delete deals' : e.message);
     }
   };
 
-  const wide = ['md' as const];
   const stageOptions = [{ label: narrow ? 'All stages' : 'All', value: 'all' }, ...STAGES.slice(0, 4).map((s) => ({ label: cap(s), value: s }))];
   const pickStage = (v: string) => {
     setStage(v);
@@ -153,9 +189,14 @@ export default function SalesCRM() {
   return (
     <div>
       <Flex align="center" justify="space-between" style={{ marginBottom: 12 }} gap={8} wrap>
-        <Typography.Title level={5} style={{ margin: 0, fontSize: 16 }}>
-          Deals
-        </Typography.Title>
+        <div>
+          <Typography.Title level={5} style={{ margin: 0, fontSize: 16 }}>
+            Deals
+          </Typography.Title>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            Open pipeline {money(openValue)} across {openCount} deals
+          </Typography.Text>
+        </div>
         <Flex gap={8} wrap style={narrow ? { width: '100%' } : undefined}>
           <Input.Search
             allowClear
@@ -249,6 +290,123 @@ export default function SalesCRM() {
           </Form.Item>
         </Form>
       </Drawer>
+    </div>
+  );
+}
+
+function QuotesTab() {
+  const { message } = App.useApp();
+  const narrow = !Grid.useBreakpoint().md;
+  const quotes = useQuery('list_quotes');
+  const convert = useAction('convert_quote');
+  const [busy, setBusy] = useState<string | null>(null);
+  const rows = (quotes.rows ?? []) as Quote[];
+
+  const doConvert = async (r: Quote) => {
+    setBusy(r.id);
+    try {
+      const res: any = await convert.run({ id: r.id });
+      const number = res?.rows?.[0]?.number ?? 'Sales order';
+      toast(`Order ${number} created`);
+      await quotes.refetch();
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const statusTag = (s: string) => <Tag color={QUOTE_COLOR[s]}>{s}</Tag>;
+  const convertButton = (r: Quote) =>
+    r.order_number ? (
+      <Typography.Text type="secondary">Order {r.order_number}</Typography.Text>
+    ) : r.status === 'sent' ? (
+      <Button size="small" loading={busy === r.id} onClick={() => void doConvert(r)}>
+        Convert to order
+      </Button>
+    ) : (
+      '—'
+    );
+
+  return (
+    <Table<Quote>
+      rowKey="id"
+      loading={quotes.loading}
+      dataSource={rows}
+      size="middle"
+      pagination={false}
+      columns={[
+        {
+          title: 'Quote',
+          render: (_, r) => (
+            <>
+              <div style={{ fontWeight: 500 }}>{r.number}</div>
+              {narrow && <Typography.Text type="secondary">{r.company}</Typography.Text>}
+              {narrow && <div style={{ marginTop: 4 }}>{statusTag(r.status)}</div>}
+              {narrow && <div style={{ marginTop: 6 }}>{convertButton(r)}</div>}
+            </>
+          ),
+        },
+        { title: 'Customer', dataIndex: 'company', responsive: wide },
+        { title: 'Deal', dataIndex: 'deal', render: (v: string | null) => v ?? '—', responsive: wide },
+        { title: 'Status', dataIndex: 'status', render: statusTag, responsive: wide },
+        { title: 'Issued', dataIndex: 'issue_date', render: dateOnly, responsive: wide },
+        { title: 'Valid until', dataIndex: 'valid_until', render: dateOnly, responsive: wide },
+        { title: 'Total', dataIndex: 'total', align: 'right' as const, render: money },
+        { title: 'Order', width: 190, render: (_, r) => convertButton(r), responsive: wide },
+      ]}
+      style={{ border: '1px solid var(--bd, rgba(128,128,128,.18))', borderRadius: 10, overflow: 'hidden' }}
+    />
+  );
+}
+
+function OrdersTab() {
+  const narrow = !Grid.useBreakpoint().md;
+  const orders = useQuery('list_orders');
+  const rows = (orders.rows ?? []) as SalesOrder[];
+  const statusTag = (s: string) => <Tag color={ORDER_COLOR[s]}>{s.replace(/_/g, ' ')}</Tag>;
+  return (
+    <Table<SalesOrder>
+      rowKey="id"
+      loading={orders.loading}
+      dataSource={rows}
+      size="middle"
+      pagination={false}
+      columns={[
+        {
+          title: 'Order',
+          render: (_, r) => (
+            <>
+              <div style={{ fontWeight: 500 }}>{r.number}</div>
+              {narrow && <Typography.Text type="secondary">{r.company}</Typography.Text>}
+              {narrow && <div style={{ marginTop: 4 }}>{statusTag(r.status)}</div>}
+              {narrow && r.quote_number && <Typography.Text type="secondary" style={{ fontSize: 12 }}>From {r.quote_number}</Typography.Text>}
+            </>
+          ),
+        },
+        { title: 'Customer', dataIndex: 'company', responsive: wide },
+        { title: 'Quote', dataIndex: 'quote_number', render: (v: string | null) => v ?? '—', responsive: wide },
+        { title: 'Status', dataIndex: 'status', render: statusTag, responsive: wide },
+        { title: 'Ordered', dataIndex: 'order_date', render: dateOnly, responsive: wide },
+        { title: 'Due', dataIndex: 'due_date', render: dateOnly, responsive: wide },
+        { title: 'Total', dataIndex: 'total', align: 'right' as const, render: money },
+      ]}
+      style={{ border: '1px solid var(--bd, rgba(128,128,128,.18))', borderRadius: 10, overflow: 'hidden' }}
+    />
+  );
+}
+
+export default function SalesCRM() {
+  return (
+    <div style={{ padding: 'clamp(12px, 3vw, 20px)' }}>
+      <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 8 }}>Sales</Typography.Title>
+      <Tabs
+        destroyOnHidden
+        items={[
+          { key: 'deals', label: 'Deals', children: <DealsTab /> },
+          { key: 'quotes', label: 'Quotes', children: <QuotesTab /> },
+          { key: 'orders', label: 'Orders', children: <OrdersTab /> },
+        ]}
+      />
     </div>
   );
 }
