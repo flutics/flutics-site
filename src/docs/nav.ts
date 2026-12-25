@@ -2,9 +2,11 @@ export type DocPage = { path: string; title: string; navLabel: string };
 
 export const DOC_PAGES: DocPage[] = [
   { path: '/docs', title: 'Overview & Quickstart', navLabel: 'Overview' },
+  { path: '/docs/build-an-app', title: 'Build your first app', navLabel: 'Build an app' },
   { path: '/docs/manifest', title: 'Manifest & architecture', navLabel: 'Manifest' },
   { path: '/docs/cross-app', title: 'Cross-app sharing', navLabel: 'Cross-app' },
   { path: '/docs/cli', title: 'CLI & publishing', navLabel: 'CLI' },
+  { path: '/docs/dolibarr-migration', title: 'Migrating from Dolibarr', navLabel: 'Migration' },
   { path: '/docs/skills', title: 'Agent skills', navLabel: 'Skills' },
 ];
 

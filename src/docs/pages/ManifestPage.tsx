@@ -154,7 +154,7 @@ export function ManifestPage() {
       <CodeBlock label="src/main.tsx">{SDK_EXAMPLE}</CodeBlock>
       <ul>
         <li>No direct network (CSP → Flutics API only).</li>
-        <li>No <code>&lt;a download&gt;</code>, <code>window.prompt</code>, <code>alert</code>, or <code>confirm</code>.</li>
+        <li>No <code>window.prompt</code>, <code>alert</code>, or <code>confirm</code>; use antd feedback components.</li>
         <li>
           See <Link to="/docs/cross-app">Cross-app sharing</Link> for <code>exports:</code> / <code>imports:</code>.
         </li>

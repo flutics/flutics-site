@@ -9,7 +9,7 @@ Two Vite + React apps in one repo:
 
 `npm run build` builds the demo and copies it into the site (`scripts/add-demo.mjs`). `npm run dev` serves the marketing site only; use `npm run dev:demo` for the demo. Do not deploy `site-output/` from this machine; connect the repo to Cloudflare Pages (see below).
 
-Developer docs are served at `/docs` (and `/docs/manifest`, `/docs/cross-app`, `/docs/cli`, `/docs/skills`); sources live in `src/docs/`.
+Developer docs are served at `/docs` (and `/docs/build-an-app`, `/docs/manifest`, `/docs/cross-app`, `/docs/cli`, `/docs/dolibarr-migration`, `/docs/skills`); sources live in `src/docs/`.
 
 ## Contributing
 
