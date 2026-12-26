@@ -388,7 +388,7 @@ export function LandingPage() {
                 <h3>CLI publish</h3>
                 <p>
                   <code>flutics validate</code>, then <code>publish --dry-run</code> before every ship. Destructive schema
-                  changes need <code>--force</code>; semver rules and CI tokens are documented in the app-builder skill.
+                  changes need <code>--force</code>; semver rules are documented in the app-builder skill.
                 </p>
               </article>
               <article className="card tech-item">
