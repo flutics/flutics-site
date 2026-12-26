@@ -313,6 +313,17 @@ for (const viewport of VIEWPORTS) {
           const res = await page.request.get(href);
           expect(res.status(), href).toBeLessThan(400);
         }
+        if (route === '/docs/skills') {
+          const body = page.locator('body');
+          for (const name of [
+            'flutics-app-builder',
+            'flutics-testing-and-review',
+            'flutics-mcp-operator',
+            'flutics-dolibarr-migration',
+          ]) {
+            await expect(body).toContainText(name);
+          }
+        }
       });
     }
 

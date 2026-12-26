@@ -320,7 +320,7 @@ flutics publish`}
 
       <h2 id="agent">6. Hand the task to an AI agent</h2>
       <p>
-        The core repository ships three Agent Skills as plain Markdown with YAML frontmatter. Clone{' '}
+        The core repository ships four Agent Skills as plain Markdown with YAML frontmatter. Clone{' '}
         <a href={CORE_REPO_URL} rel="noopener noreferrer">
           github.com/flutics/flutics
         </a>{' '}
@@ -340,21 +340,28 @@ flutics publish`}
                 <code>flutics-app-builder</code>
               </td>
               <td>
-                <code>flutics.yaml</code>, tables and RLS, queries/actions, SDK UI
+                <code>flutics.yaml</code>, tables/RLS, queries/actions, <code>share_with</code> exports/imports/events,
+                SDK UI, CLI validate &amp; publish
               </td>
             </tr>
             <tr>
               <td>
-                <code>flutics-cross-app</code>
+                <code>flutics-testing-and-review</code>
               </td>
-              <td>Exports, imports, visibility, grants, app events, DAG rules</td>
+              <td>Go/web/Playwright tests, security checklist, lean PR hygiene</td>
             </tr>
             <tr>
               <td>
-                <code>flutics-cli-publish</code>
+                <code>flutics-mcp-operator</code>
+              </td>
+              <td>Workspace MCP operations, read/write confirmations, audit logging</td>
+            </tr>
+            <tr>
+              <td>
+                <code>flutics-dolibarr-migration</code>
               </td>
               <td>
-                <code>flutics</code> CLI, validate/dev/publish, MCP, bundles, CI tokens
+                Dolibarr CSV prep, <code>erp-import</code> run tracking, load order, idempotent upserts, verification
               </td>
             </tr>
           </tbody>
@@ -366,16 +373,21 @@ flutics publish`}
           <code>.claude/skills/</code>).
         </li>
         <li>
-          <strong>Cursor:</strong> copy each <code>SKILL.md</code> into <code>.cursor/rules/</code>, or{' '}
-          <code>@</code>-reference the paths from <code>AGENTS.md</code>.
+          <strong>Cursor:</strong> copy each <code>skills/flutics-*/</code> folder into <code>.cursor/skills/</code>, or
+          reference the paths from <code>.cursor/rules/</code> / <code>AGENTS.md</code>.
         </li>
         <li>
-          <strong>Codex / OpenCode:</strong> point <code>AGENTS.md</code> at the <code>skills/flutics-*/SKILL.md</code> paths.
+          <strong>Codex:</strong> point <code>AGENTS.md</code> at the <code>skills/flutics-*/SKILL.md</code> paths (Codex reads{' '}
+          <code>AGENTS.md</code>), or copy the folders into your Codex skills directory.
+        </li>
+        <li>
+          <strong>OpenCode:</strong> point <code>AGENTS.md</code> at the same paths (OpenCode reads <code>AGENTS.md</code>), or
+          copy the folders into its skills directory.
         </li>
       </ul>
       <p>Give the agent the scope, contract, and verification loop in one brief:</p>
       <CodeBlock label="agent brief">
-        {`Use skills/flutics-app-builder, flutics-cross-app, and flutics-cli-publish.
+        {`Use skills/flutics-app-builder and flutics-testing-and-review.
 Workspace: <workspace-slug>. App: vendor-reviews (flutics.yaml + src/main.tsx).
 Keep table reviews, query list_reviews, and actions create_review/close_review.
 Import sales.accounts_v1 only after the share_with or Data-page grant is approved.
