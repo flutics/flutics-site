@@ -67,7 +67,7 @@ flutics publish`}
         <a href={CORE_REPO_URL} rel="noopener noreferrer">
           github.com/flutics/flutics
         </a>
-        . Install the three official skills for Claude Code, Cursor, or Codex from{' '}
+        . Install the four official skills for Claude Code, Cursor, Codex, or OpenCode from{' '}
         <Link to="/docs/skills">Agent skills</Link>.
       </p>
 

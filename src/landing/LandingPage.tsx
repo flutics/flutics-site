@@ -388,14 +388,14 @@ export function LandingPage() {
                 <h3>CLI publish</h3>
                 <p>
                   <code>flutics validate</code>, then <code>publish --dry-run</code> before every ship. Destructive schema
-                  changes need <code>--force</code>; semver rules and CI tokens are documented in the CLI skill.
+                  changes need <code>--force</code>; semver rules are documented in the app-builder skill.
                 </p>
               </article>
               <article className="card tech-item">
                 <h3>Agent skills</h3>
                 <p>
-                  Three official skills for Claude Code, Cursor, and Codex: app builder, cross-app wiring, and CLI publish —
-                  plain Markdown in the core repo’s <code>skills/</code> folder.
+                  Four official skills for Claude Code, Cursor, Codex, and OpenCode: app builder, testing &amp; review, MCP
+                  operator, and Dolibarr migration — plain Markdown in the core repo’s <code>skills/</code> folder.
                 </p>
               </article>
               <article className="card tech-item">
