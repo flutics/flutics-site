@@ -188,3 +188,41 @@ test('manifest preview returns deals and records edits', () => {
 test('seed data carries no personal names or old branding', () => {
   assert.doesNotMatch(JSON.stringify([seed(), apps]), /meadow|elena|walsh|diego|alvarez|livia|pratt/i);
 });
+
+test('home folders, shared links and audit activity', () => {
+  const db = seed();
+  const top = call(db, 'GET', '/workspaces/alder/folders').data as { id: string; name: string; apps: number }[];
+  assert.equal(top.length, 3);
+  assert.deepEqual(
+    top.map((f) => f.name).sort(),
+    ['Order-to-cash', 'Platform', 'Procure-to-pay'],
+  );
+  assert.ok(top.every((f) => f.apps > 0));
+  const o2c = top.find((f) => f.id === 'f-o2c')!;
+  const inFolder = call(db, 'GET', '/w/alder/apps').data.filter((a: any) => a.folder_id === o2c.id);
+  assert.equal(inFolder.length, 3);
+  const flat = call(db, 'GET', '/workspaces/alder/folders?flat=1').data as { id: string; label: string }[];
+  assert.equal(flat.length, 3);
+  assert.ok(flat.every((f) => f.label.length > 0));
+  const shared = call(db, 'GET', '/me/shared').data as { level: string; via_name: string }[];
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].level, 'viewer');
+  assert.equal(shared[0].via_name, 'North Pier Trading');
+  const audit = call(db, 'GET', '/workspaces/alder/audit').data as { action: string; target: string }[];
+  assert.ok(audit.length >= 4);
+  assert.ok(audit.every((r) => r.action.includes('.')));
+  assert.ok(audit.some((r) => r.action === 'app.publish' && r.target === 'Billing'));
+});
+
+test('reset restores workspace folders and shared list', () => {
+  const db = seed();
+  db.folders.pop();
+  db.shared = [];
+  db.audit = [];
+  assert.equal(call(db, 'GET', '/workspaces/alder/folders').data.length, 2);
+  assert.equal(call(db, 'GET', '/me/shared').data.length, 0);
+  const fresh = seed();
+  assert.equal(call(fresh, 'GET', '/workspaces/alder/folders').data.length, 3);
+  assert.equal(call(fresh, 'GET', '/me/shared').data.length, 1);
+  assert.equal(call(fresh, 'GET', '/workspaces/alder/audit').data.length, 6);
+});

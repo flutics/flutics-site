@@ -190,20 +190,30 @@ export function LandingPage() {
             <div className="hero-copy">
               <h1 id="hero-title">Your company’s digital hub.</h1>
               <p className="lead">
-                The Business Suite runs order-to-cash and procure-to-pay in one workspace: sales, stock, billing, supplier
-                bills with 3-way match, and CSV or OFX bank reconciliation. AI helps your team find answers and get things
-                done — on an open platform where every screen and workflow can be customized or extended by your team or
-                your AI agents.
+                Run order-to-cash and procure-to-pay in the ready-to-use Business Suite — sales, stock, billing, supplier
+                bills, and bank reconciliation in one workspace. What sets Flutics apart is the agent-editable platform
+                underneath: every internal app and workflow can be customized or extended by your team or your AI agents,
+                with the same permissions and data model.
               </p>
               <div className="hero-cta">
                 <a className="btn on-dark" href={DEMO_URL}>
-                  Open the live demo
+                  Try the live demo
                 </a>
-                <a className="btn ghost-dark" href="#contact" onClick={() => setTopic(TOPICS[0])}>
-                  Talk to us
+                <a className="btn ghost-dark" href={LOGIN_URL}>
+                  Start your workspace
                 </a>
               </div>
-              <p className="hero-note">No account needed. The demo uses a sample company and stays in your browser.</p>
+              <nav className="prospect-path" aria-label="Ways to get started">
+                <Link to="/docs/dolibarr-migration">Migrate from Dolibarr</Link>
+                <Link to="/docs/skills">Agent Skills</Link>
+                <a href="#contact" onClick={() => setTopic(TOPICS[0])}>
+                  Talk to us
+                </a>
+              </nav>
+              <p className="hero-note">
+                No account needed for the demo. Alder Light Co. sample data stays in your browser; Home shows KPIs, folders,
+                and Viewer shares like hosted Flutics.
+              </p>
             </div>
             <div className="hero-frame">
               <img
@@ -254,10 +264,11 @@ export function LandingPage() {
         <section className="section alt" id="apps" aria-labelledby="apps-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="apps-title">Business Suite: order-to-cash in one place.</h2>
+              <h2 id="apps-title">Business Suite: order-to-cash and procure-to-pay together.</h2>
               <p className="lead">
-                The modules share the same sign-in and records. Turn on what you need; sales, stock and billing read and
-                update the same orders and invoices. Access is controlled by workspace groups and permissions.
+                The modules share one sign-in and one record set. Sales, stock and billing read the same orders and
+                invoices; purchasing and supplier bills close the loop on payables. Workspace Home surfaces a KPI strip,
+                folders for each process area, and Viewer-first items in Shared with me.
               </p>
             </div>
             <ul className="suite-grid">
@@ -518,19 +529,26 @@ export function LandingPage() {
 
         <section className="cta-band" aria-labelledby="cta-title">
           <div className="wrap">
-            <h2 id="cta-title">Look around a sample company.</h2>
+            <h2 id="cta-title">See the suite, then bring your team on.</h2>
             <p className="lead">
-              Browse Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio, change records, and
-              reset whenever you want a clean sample again.
+              Try Alder Light Co. in the browser, open a workspace on Flutics, migrate from Dolibarr, or plug in Agent
+              Skills for manifests and MCP — same platform underneath.
             </p>
             <div className="hero-cta">
               <a className="btn on-dark" href={DEMO_URL}>
-                Open the live demo
+                Try the live demo
               </a>
-              <a className="btn ghost-dark" href="#contact" onClick={() => setTopic(TOPICS[0])}>
-                Talk to us
+              <a className="btn ghost-dark" href={LOGIN_URL}>
+                Start your workspace
               </a>
             </div>
+            <nav className="prospect-path on-dark" aria-label="Ways to get started">
+              <Link to="/docs/dolibarr-migration">Migrate from Dolibarr</Link>
+              <Link to="/docs/skills">Agent Skills</Link>
+              <a href="#contact" onClick={() => setTopic(TOPICS[0])}>
+                Talk to us
+              </a>
+            </nav>
           </div>
         </section>
       </main>

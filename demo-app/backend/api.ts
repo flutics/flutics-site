@@ -3,7 +3,7 @@
 import { APP_IDS, TEAM, USER, type State } from './seed.ts';
 
 export const WS = { id: 'ws-alder', slug: 'alder', name: 'Alder Light', org: 'Alder Light Co.' };
-const PERMS = ['apps:read', 'apps:execute'];
+const PERMS = ['apps:read', 'apps:execute', 'workspaces:update'];
 const STAGES = ['lead', 'qualified', 'proposal', 'won', 'lost'];
 const SEGMENTS = ['smb', 'mid_market', 'enterprise'];
 
@@ -568,7 +568,45 @@ function me(db: State, apps: AppMeta[], origin: string) {
 
 const branding = () => ({ company_name: 'Flutics', primary_color: '#0e7c66', primary_color_dark: '#22c5a6', logo_url: '/brand/logo.svg', favicon_url: '/favicon.svg' });
 
-function appRecord(app: AppMeta, origin: string) {
+function folderMap(db: State) {
+  return new Map(db.folders.map((f) => [f.id, f]));
+}
+
+function folderLabel(db: State, id: string, seen = new Set<string>()): string {
+  const f = folderMap(db).get(id);
+  if (!f || seen.has(id)) return '';
+  seen.add(id);
+  if (!f.parent_id) return f.name;
+  const parent = folderLabel(db, f.parent_id, seen);
+  return parent ? `${parent} / ${f.name}` : f.name;
+}
+
+function appFolderId(db: State, slug: string) {
+  return db.app_folder.find((r) => r.slug === slug)?.folder_id ?? null;
+}
+
+function folderCounts(db: State, folderId: string, apps: AppMeta[]) {
+  const appsHere = apps.filter((a) => appFolderId(db, a.slug) === folderId).length;
+  const subfolders = db.folders.filter((f) => f.parent_id === folderId).length;
+  return { apps: appsHere, subfolders };
+}
+
+function listFolders(db: State, apps: AppMeta[], parent: string | null, flat: boolean) {
+  if (flat) {
+    return db.folders
+      .map((f) => ({ id: f.id, name: f.name, parent_id: f.parent_id ?? null, label: folderLabel(db, f.id) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
+  const matchParent = (f: Record<string, any>) =>
+    parent ? f.parent_id === parent : f.parent_id == null || f.parent_id === '';
+  return db.folders
+    .filter(matchParent)
+    .map((f) => ({ id: f.id, name: f.name, ...folderCounts(db, f.id, apps) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function appRecord(db: State, app: AppMeta, origin: string) {
+  const folder_id = appFolderId(db, app.slug);
   return {
     ...app,
     id: APP_IDS[app.slug],
@@ -577,13 +615,13 @@ function appRecord(app: AppMeta, origin: string) {
     workspace: WS.slug,
     owner_name: '',
     created_by: '',
-    folder_id: null,
-    folder_path: '',
+    folder_id,
+    folder_path: folder_id ? folderLabel(db, folder_id) : '',
     content_url: `${origin}/apps/${app.slug}/`,
   };
 }
 
-function route(db: State, apps: AppMeta[], origin: string, method: string, path: string, body: any): any {
+function route(db: State, apps: AppMeta[], origin: string, method: string, path: string, search: URLSearchParams, body: any): any {
   const is = (m: string, p: string) => method === m && path === p;
   const appBy = (key: 'slug' | 'id', value: string) => apps.find((a) => (key === 'slug' ? a.slug : APP_IDS[a.slug]) === value) ?? fail(404, 'App not found');
   if (is('GET', '/me')) return me(db, apps, origin);
@@ -591,7 +629,8 @@ function route(db: State, apps: AppMeta[], origin: string, method: string, path:
   if (is('GET', '/public/shell-config')) return {};
   if (is('GET', '/workspaces')) return [workspace(apps)];
   if (is('GET', '/permissions')) return { all: PERMS };
-  if (method === 'GET' && ['/me/shared', '/me/pins', '/me/tokens', '/me/oauth/grants', '/me/snowflake/connections'].includes(path)) return [];
+  if (is('GET', '/me/shared')) return structuredClone(db.shared);
+  if (method === 'GET' && ['/me/pins', '/me/tokens', '/me/oauth/grants', '/me/snowflake/connections'].includes(path)) return [];
   if (is('POST', '/auth/logout')) return { ok: true };
   if (is('PUT', '/me/prefs')) {
     if (['light', 'dark', 'system'].includes(body?.theme)) db.theme = body.theme;
@@ -615,11 +654,17 @@ function route(db: State, apps: AppMeta[], origin: string, method: string, path:
     const tail = scoped[2] ?? '';
     if (method === 'GET') {
       if (tail === '') return workspace(apps);
-      if (tail === '/apps') return apps.map((a) => appRecord(a, origin));
+      if (tail === '/apps') return apps.map((a) => appRecord(db, a, origin));
       if (tail === '/layout') return db.layout;
       if (tail === '/users') return TEAM;
       if (tail === '/groups') return [{ id: 'g-sales', name: 'sales-ops' }];
-      if (['/folders', '/grants', '/roles', '/audit'].includes(tail)) return [];
+      if (tail === '/folders') {
+        const flat = search.get('flat') === '1';
+        const parent = search.get('parent');
+        return listFolders(db, apps, parent, flat);
+      }
+      if (tail === '/audit') return [...db.audit].sort((a, b) => b.at.localeCompare(a.at));
+      if (['/grants', '/roles'].includes(tail)) return [];
     }
     if (method === 'PUT' && tail === '/layout') {
       if (Array.isArray(body?.sidebar)) db.layout.sidebar = body.sidebar;
@@ -629,7 +674,7 @@ function route(db: State, apps: AppMeta[], origin: string, method: string, path:
     const one = tail.match(/^\/apps\/([^/]+)(\/token)?$/);
     if (one) {
       const app = appBy('slug', one[1]);
-      if (method === 'GET' && !one[2]) return appRecord(app, origin);
+      if (method === 'GET' && !one[2]) return appRecord(db, app, origin);
       if (method === 'POST' && one[2]) return { token: 'demo', expires_at: new Date(Date.now() + 600_000).toISOString() };
     }
   }
@@ -637,9 +682,10 @@ function route(db: State, apps: AppMeta[], origin: string, method: string, path:
 }
 
 export function handle(db: State, apps: AppMeta[], origin: string, method: string, url: string, body?: unknown): { status: number; data: any } {
-  const path = new URL(url, origin).pathname.replace(/^\/api\/v1/, '').replace(/\/$/, '');
+  const u = new URL(url, origin);
+  const path = u.pathname.replace(/^\/api\/v1/, '').replace(/\/$/, '');
   try {
-    return { status: 200, data: route(db, apps, origin, method.toUpperCase(), path, body) };
+    return { status: 200, data: route(db, apps, origin, method.toUpperCase(), path, u.searchParams, body) };
   } catch (e) {
     if (!(e instanceof HttpError)) throw e;
     return { status: e.status, data: { error: { message: e.message, code: 'demo' } } };

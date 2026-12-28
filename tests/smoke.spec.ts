@@ -174,6 +174,50 @@ for (const viewport of VIEWPORTS) {
       await assertInteractiveNames(page);
     });
 
+    test('landing prospect paths use the demo, login, Dolibarr and skills URLs', async ({ page }) => {
+      await page.goto('/');
+      const expectLink = async (name: string | RegExp, href: string) => {
+        const link = page.getByRole('link', { name }).first();
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', href);
+      };
+      await expectLink(/Try the live demo/i, '/demo');
+      await expectLink(/Start your workspace/i, 'https://login.flutics.com');
+      await expectLink('Migrate from Dolibarr', '/docs/dolibarr-migration');
+      await expectLink('Agent Skills', '/docs/skills');
+    });
+
+    test('demo home shows KPI strip, folders and a viewer share', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/alder/home');
+      await expect(page.locator('.kpi .panel').filter({ hasText: 'Folders' })).toContainText('3');
+      await expect(page.locator('.kpi .panel').filter({ hasText: 'Shared with me' })).toContainText('1');
+      await expect(page.locator('body')).toContainText('Order-to-cash');
+      await expect(page.locator('body')).toContainText('Procure-to-pay');
+      await expect(page.locator('body')).toContainText('Field catalog');
+      await expect(page.locator('body')).toContainText('Viewer');
+      await expect(page.locator('body')).toContainText('published Billing');
+      await assertPageHealthy(page, errors);
+    });
+
+    test('reset demo restores folders and undoes sample edits', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/alder/apps/sales-crm');
+      const frame = await demoFrame(page);
+      await frame.getByRole('tab', { name: 'Quotes' }).click();
+      await frame.getByRole('button', { name: 'Convert to order' }).first().click();
+      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
+      await page.getByRole('button', { name: 'Reset demo' }).click();
+      await page.waitForURL(/\/w\/alder\/home$/);
+      await expect(page.locator('.kpi .panel').filter({ hasText: 'Folders' })).toContainText('3');
+      await expect(page.locator('body')).toContainText('Field catalog');
+      await page.goto('/w/alder/apps/sales-crm');
+      const resetFrame = await demoFrame(page);
+      await resetFrame.getByRole('tab', { name: 'Quotes' }).click();
+      await expect(resetFrame.locator('body')).not.toContainText(/SO-\d{4}-0307/);
+      await assertPageHealthy(page, errors);
+    });
+
     test('demo workspace lists the Business Suite apps', async ({ page }) => {
       const errors = trackErrors(page);
       await page.goto('/demo');
