@@ -1,5 +1,5 @@
 // Sample workspace. Companies are invented; people are roles, never names.
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 export const USER = { id: 'u-guest', name: 'Guest', email: 'guest@alder-light.example' };
 export const TEAM = [
@@ -153,6 +153,41 @@ export function seed(now = Date.now()) {
       ['ir-1', 'completed', '2026-11-18T14:20:00.000Z', 'Dolibarr CSV', 9, 142, 0, 0, 0],
       ['ir-2', 'completed', '2026-11-12T09:05:00.000Z', 'Dolibarr CSV', 9, 58, 12, 0, 0],
     ]),
+    folders: rows('id name parent_id', [
+      ['f-o2c', 'Order-to-cash', null],
+      ['f-p2p', 'Procure-to-pay', null],
+      ['f-platform', 'Platform', null],
+    ]),
+    app_folder: rows('slug folder_id', [
+      ['command-center', 'f-o2c'],
+      ['sales-crm', 'f-o2c'],
+      ['billing', 'f-o2c'],
+      ['inventory', 'f-p2p'],
+      ['dolibarr-import', 'f-platform'],
+      ['manifest-studio', 'f-platform'],
+    ]),
+    audit: rows('action target actor at', [
+      ['app.publish', 'Billing', 'Projects Desk', ago(4)],
+      ['app.publish', 'Inventory', 'Projects Desk', ago(22)],
+      ['grant.approved', 'Sales → Billing receivables', 'Projects Desk', ago(36)],
+      ['folder.share', 'Order-to-cash', 'Sales Desk', ago(52)],
+      ['app.share', 'Field catalog', 'Sales Desk', ago(68)],
+      ['app.publish', 'Dolibarr Import', 'Projects Desk', ago(96)],
+    ]),
+    shared: [
+      {
+        app_id: '77777777-7777-4777-8777-777777777771',
+        slug: 'field-catalog',
+        name: 'Field catalog',
+        kind: 'app',
+        color: '#0e7c66',
+        version: '0.4.2',
+        level: 'viewer',
+        via_name: 'North Pier Trading',
+        workspace: 'north-pier',
+        url: 'https://north-pier.flutics.com/w/north-pier/apps/field-catalog',
+      },
+    ],
   };
 }
 

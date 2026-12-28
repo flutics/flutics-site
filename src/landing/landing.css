@@ -119,6 +119,17 @@ p { margin: 0; }
 .hero-copy { max-width: 780px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .hero-note { margin-top: 16px; color: #a8c9be; font-size: 13px; }
+.prospect-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+.prospect-path a { color: #c5e6dc; text-decoration: underline; text-underline-offset: 3px; }
+.prospect-path a:hover { color: #fff; }
+.prospect-path.on-dark a { color: #b8dfd4; }
+.cta-band .prospect-path { justify-content: center; margin-top: 20px; }
 .hero-frame {
   margin: 56px 0 0;
   border: 1px solid #15483b;
