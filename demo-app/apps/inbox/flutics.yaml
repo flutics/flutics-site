@@ -1,0 +1,1313 @@
+manifest: 1
+name: Inbox
+slug: inbox
+version: 0.9.18
+description: DMs e comentários do Instagram, Facebook e WhatsApp, ligados a Vendas.
+category: Communication
+color: "#0e7490"
+toolchain: "2026.10"
+owners: [group:sales-manager, group:ops-admin]
+groups:
+  - name: ops-admin
+    description: Administração de operações
+  - name: sales-manager
+    description: Aprovações comerciais e gestão do pipeline
+  - name: sales
+    description: Equipe comercial
+agent: all
+permissions: [integrations:send]
+
+# Broker events are already verified; the secret only satisfies the hook contract.
+secrets:
+  - name: meta_broker
+    optional: true
+    description: Eventos Meta do broker; o segredo é exigido pelo contrato de hook.
+
+integrations:
+  - provider: meta
+    action: meta_event
+
+tables:
+  settings:
+    columns:
+      singleton: { type: text, required: true, unique: true, default: main, max_length: 16 }
+      first_response_sla_min: { type: int, default: 120, min: 1, max: 10080 }
+      warning_at_pct: { type: int, default: 75, min: 1, max: 99 }
+      business_hours: { type: text, max_length: 240 }
+      notify_group: { type: text, max_length: 64 }
+      auto_assign: { type: enum, values: [none, round_robin], default: none }
+      meta_webhook_enabled: { type: boolean, default: false }
+      meta_verify_token: { type: text, max_length: 200 }
+      meta_app_secret: { type: text, max_length: 200 }
+      meta_webhook_channel_id: { type: uuid }
+      demo_mode: { type: boolean, default: false }
+      seed_version: { type: int, default: 0 }
+    hooks:
+      - |
+        insert into {schema}.settings (singleton) values ('main') on conflict do nothing;
+        drop function if exists {schema}.inbox_approve_draft(uuid, text);
+        create or replace function {schema}.inbox_approve_draft(p_message_id uuid, p_body text, p_client_ref uuid) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare m record;
+        begin
+          select msg.id, msg.conversation_id, msg.client_ref, c.kind, c.reply_window_ends_at into m
+          from {schema}.messages msg join {schema}.conversations c on c.id = msg.conversation_id and c.deleted_at is null
+          where msg.id = p_message_id and msg.deleted_at is null and msg.delivery_status in ('draft', 'failed') for update of msg;
+          if not found then raise exception 'Rascunho não encontrado ou já aprovado.'; end if;
+          if m.kind <> 'dm' then raise exception 'Rascunho de comentário não pode ser enviado como mensagem.'; end if;
+          if m.reply_window_ends_at < now() then raise exception 'A janela de 24 h está encerrada.'; end if;
+          if p_client_ref is null or p_client_ref = '00000000-0000-0000-0000-000000000000'::uuid then
+            p_client_ref := coalesce(m.client_ref, gen_random_uuid());
+          elsif m.client_ref is not null and m.client_ref <> p_client_ref then
+            raise exception 'Referência de envio inválida.';
+          end if;
+          if exists (select 1 from {schema}.messages where client_ref = p_client_ref and id <> p_message_id and deleted_at is null) then
+            raise exception 'Referência de envio já usada.';
+          end if;
+          update {schema}.messages set body = p_body, delivery_status = 'queued', sent_at = now(), client_ref = p_client_ref,
+            delivery_error = null, approved_by = flutics_rt.current_user_id(), author = flutics_rt.current_user_id()
+          where id = p_message_id;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_meta_verify(p_mode text, p_token text, p_challenge text) returns text
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare s record;
+        begin
+          select meta_webhook_enabled, meta_verify_token into s from {schema}.settings where singleton = 'main' and deleted_at is null limit 1;
+          if s is null or not coalesce(s.meta_webhook_enabled, false) or s.meta_verify_token is null or s.meta_verify_token = '' then
+            return null;
+          end if;
+          if p_mode = 'subscribe' and p_token = s.meta_verify_token then
+            return p_challenge;
+          end if;
+          return null;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_meta_intake(p_channel_id uuid, p_payload jsonb, p_signature text) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare s record;
+        declare ev jsonb;
+        declare ts numeric;
+        declare now_ts timestamptz := now();
+        begin
+          select meta_webhook_enabled, meta_app_secret, meta_webhook_channel_id into s from {schema}.settings where singleton = 'main' and deleted_at is null limit 1;
+          if s is null or not coalesce(s.meta_webhook_enabled, false) or s.meta_webhook_channel_id is distinct from p_channel_id then
+            return true;
+          end if;
+          -- ponytail: HMAC-SHA256 not implemented in SQL; fail closed if a secret is configured.
+          if s.meta_app_secret is not null and s.meta_app_secret <> '' then
+            return false;
+          end if;
+          if p_payload is null then
+            return true;
+          end if;
+          -- Same storage as the broker path: keeps the event time, reopens closed threads and skips repeated ids.
+          for ev in
+            select jsonb_array_elements(coalesce(e.value->'messaging', '[]'::jsonb))
+            from jsonb_array_elements(coalesce(p_payload->'entry', '[]'::jsonb)) e(value)
+          loop
+            if coalesce((ev->'message'->>'is_echo')::boolean, false) then continue; end if;
+            ts := coalesce(nullif(ev->>'timestamp', '')::numeric, 0);
+            perform {schema}.inbox_meta_store(p_channel_id, ev->'sender'->>'id', null,
+              coalesce(ev->'message'->>'mid', ev->'message'->>'id'), coalesce(ev->'message'->>'text', ''),
+              case when ts > 0 then to_timestamp(case when ts > 100000000000 then ts / 1000 else ts end) else now_ts end,
+              ev->'message'->'attachments');
+          end loop;
+          update {schema}.channels set last_event_at = now_ts, status = 'active', updated_at = now_ts where id = p_channel_id and deleted_at is null;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_meta_attachments(p_raw jsonb) returns jsonb
+        language sql immutable as $att$
+          -- Keep only URL-bearing attachments: the app can render or link those. Meta media ids
+          -- without a URL (WhatsApp documents) would be dead links, so they are not stored.
+          select coalesce(jsonb_agg(jsonb_build_object(
+              'kind', coalesce(nullif(a->>'type', ''), nullif(a->>'kind', ''), 'file'),
+              'url', u.url,
+              'name', left(nullif(coalesce(a->'payload'->>'name', a->>'name', a->'payload'->>'title'), ''), 200)
+            ) order by t.ord), '[]'::jsonb)
+          from (
+            select a, ord from jsonb_array_elements(case when jsonb_typeof(p_raw) = 'array' then p_raw else '[]'::jsonb end) with ordinality as x(a, ord)
+            limit 20
+          ) t
+          cross join lateral (
+            select coalesce(a->'payload'->>'url', a->'payload'->>'href', a->'payload'->>'link', a->>'url', a->>'src', a->>'link') as url
+          ) u
+          where coalesce(u.url, '') ~ '^https?://' and length(u.url) <= 2048
+        $att$;
+        -- The old six-argument signature would be ambiguous with the defaulted seventh argument.
+        drop function if exists {schema}.inbox_meta_store(uuid, text, text, text, text, timestamptz);
+        create or replace function {schema}.inbox_meta_store(p_channel_id uuid, p_sender text, p_name text, p_mid text, p_body text, p_at timestamptz, p_attachments jsonb default '[]'::jsonb) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare
+          v_part uuid;
+          v_conv uuid;
+          v_msg uuid;
+          v_name text := coalesce(nullif(btrim(p_name), ''), p_sender);
+          v_att jsonb;
+          v_preview text;
+        begin
+          if p_sender is null or p_mid is null then return false; end if;
+          p_body := coalesce(p_body, '');
+          p_at := coalesce(p_at, now());
+          v_att := {schema}.inbox_meta_attachments(p_attachments);
+          v_preview := left(p_body, 500);
+          if v_preview = '' and jsonb_array_length(v_att) > 0 then v_preview := 'Anexo'; end if;
+          select id into v_part from {schema}.participants where channel_id = p_channel_id and external_id = p_sender and deleted_at is null;
+          if v_part is null then
+            insert into {schema}.participants (channel_id, external_id, display_name, source_key)
+            values (p_channel_id, p_sender, v_name, 'participant:' || p_channel_id::text || ':' || p_sender)
+            on conflict (channel_id, external_id) where deleted_at is null do nothing
+            returning id into v_part;
+            if v_part is null then
+              select id into v_part from {schema}.participants where channel_id = p_channel_id and external_id = p_sender and deleted_at is null;
+            end if;
+          end if;
+          if v_part is null then return false; end if;
+          select id into v_conv from {schema}.conversations where participant_id = v_part and kind = 'dm' and deleted_at is null order by id limit 1;
+          if v_conv is null then
+            insert into {schema}.conversations (channel_id, participant_id, kind, status, preview, source_key, last_inbound_at, first_unanswered_at)
+            values (p_channel_id, v_part, 'dm', 'open', v_preview, 'dm:' || v_part::text, p_at, p_at)
+            on conflict (source_key) where source_key is not null and deleted_at is null do nothing
+            returning id into v_conv;
+            if v_conv is null then
+              select id into v_conv from {schema}.conversations where source_key = 'dm:' || v_part::text and deleted_at is null;
+            end if;
+          end if;
+          if v_conv is null then return false; end if;
+          insert into {schema}.messages (conversation_id, direction, source_key, body, attachments, sent_at, delivery_status)
+          values (v_conv, 'inbound', 'meta:' || p_mid, left(p_body, 8000), v_att, p_at, 'received')
+          on conflict (source_key) where source_key is not null and deleted_at is null do nothing
+          returning id into v_msg;
+          if v_msg is null then return true; end if;
+          update {schema}.conversations set
+            preview = case when last_inbound_at is null or p_at >= last_inbound_at then v_preview else preview end,
+            last_inbound_at = greatest(coalesce(last_inbound_at, p_at), p_at),
+            first_unanswered_at = case when last_outbound_at is not null and last_outbound_at >= p_at then first_unanswered_at
+              else coalesce(first_unanswered_at, p_at) end,
+            status = case when status = 'closed' and (last_inbound_at is null or p_at >= last_inbound_at) then 'open' else status end,
+            updated_at = now()
+          where id = v_conv;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_meta_event(p_account_id text, p_event jsonb) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare
+          v_ch uuid;
+          v_item jsonb;
+          v_change jsonb;
+          v_sender text;
+          v_mid text;
+          v_body text;
+          v_name text;
+          v_ts numeric;
+          v_at timestamptz;
+        begin
+          select id into v_ch from {schema}.channels
+          where external_account_id = p_account_id and deleted_at is null order by id limit 1;
+          -- An account this workspace has not added yet is acknowledged, not retried forever.
+          if v_ch is null or p_event is null then return true; end if;
+
+          for v_item in select value from jsonb_array_elements(coalesce(p_event->'messaging', '[]'::jsonb)) loop
+            -- Echoes are our own outbound messages; they are already recorded by the UI.
+            if coalesce((v_item->'message'->>'is_echo')::boolean, false) then continue; end if;
+            v_sender := v_item->'sender'->>'id';
+            v_mid := coalesce(v_item->'message'->>'mid', v_item->'message'->>'id');
+            v_body := coalesce(v_item->'message'->>'text', '');
+            v_ts := coalesce(nullif(v_item->>'timestamp', '')::numeric, 0);
+            v_at := case when v_ts > 0 then to_timestamp(case when v_ts > 100000000000 then v_ts / 1000 else v_ts end) else now() end;
+            perform {schema}.inbox_meta_store(v_ch, v_sender, null, v_mid, v_body, v_at, v_item->'message'->'attachments');
+          end loop;
+
+          for v_change in select value from jsonb_array_elements(coalesce(p_event->'changes', '[]'::jsonb)) loop
+            if v_change->>'field' = 'messages' then
+              for v_item in select value from jsonb_array_elements(coalesce(v_change->'value'->'messages', '[]'::jsonb)) loop
+                v_sender := v_item->>'from';
+                v_mid := v_item->>'id';
+                v_body := coalesce(nullif(v_item->'text'->>'body', ''), v_item->(v_item->>'type')->>'caption', '');
+                select c->'profile'->>'name' into v_name
+                from jsonb_array_elements(coalesce(v_change->'value'->'contacts', '[]'::jsonb)) c
+                where c->>'wa_id' = v_sender limit 1;
+                v_ts := coalesce(nullif(v_item->>'timestamp', '')::numeric, 0);
+                v_at := case when v_ts > 0 then to_timestamp(case when v_ts > 100000000000 then v_ts / 1000 else v_ts end) else now() end;
+                perform {schema}.inbox_meta_store(v_ch, v_sender, v_name, v_mid, v_body, v_at,
+                  case when v_item->>'type' in ('image', 'video', 'audio', 'document', 'sticker')
+                    then jsonb_build_array(jsonb_build_object('type', v_item->>'type', 'payload', coalesce(v_item->(v_item->>'type'), '{}'::jsonb)))
+                    else '[]'::jsonb end);
+              end loop;
+            end if;
+          end loop;
+
+          update {schema}.channels set last_event_at = now(), status = 'active', updated_at = now() where id = v_ch and deleted_at is null;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_sync_meta_channel(p_account_id text, p_name text, p_connected boolean) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        begin
+          if p_account_id is null or p_account_id !~ '^[0-9]{1,64}$' then return false; end if;
+          if p_connected then
+            -- An existing channel keeps its name; a paused one comes back after a reconnect.
+            insert into {schema}.channels as ch (kind, name, external_account_id, secret_name, status)
+            values ('instagram', coalesce(nullif(left(trim(p_name), 120), ''), p_account_id), p_account_id, 'meta_broker', 'active')
+            on conflict (kind, external_account_id) where deleted_at is null do update set status = 'active', updated_at = now()
+            where ch.status = 'paused';
+          else
+            update {schema}.channels set status = 'paused', updated_at = now()
+            where kind = 'instagram' and external_account_id = p_account_id and deleted_at is null;
+          end if;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_send_reply(p_conversation_id uuid, p_body text, p_client_ref uuid) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare sk text := 'out:' || p_client_ref::text;
+        begin
+          if p_client_ref is null then
+            return false;
+          end if;
+          if exists (select 1 from {schema}.messages where client_ref = p_client_ref and deleted_at is null) then
+            -- Retrying a failed send reuses the same message instead of duplicating it.
+            update {schema}.messages set body = p_body, delivery_status = 'queued', delivery_error = null, sent_at = now()
+            where client_ref = p_client_ref and conversation_id = p_conversation_id and direction = 'outbound' and delivery_status = 'failed' and deleted_at is null;
+            if not found then
+              return false;
+            end if;
+          else
+            if not exists (select 1 from {schema}.conversations where id = p_conversation_id and deleted_at is null) then
+              return false;
+            end if;
+            insert into {schema}.messages (conversation_id, direction, source_key, body, sent_at, author, delivery_status, client_ref)
+            values (p_conversation_id, 'outbound', sk, p_body, now(), flutics_rt.current_user_id(), 'queued', p_client_ref);
+          end if;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_mark_reply(p_client_ref uuid, p_status text, p_error text) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare m record;
+        begin
+          select id, conversation_id, body, delivery_status into m from {schema}.messages
+          where client_ref = p_client_ref and direction = 'outbound' and deleted_at is null for update;
+          if not found then return false; end if;
+          -- A stale tab must not turn a delivered message back into a failure.
+          if m.delivery_status = 'sent' then return true; end if;
+          if p_status = 'sent' then
+            update {schema}.messages set delivery_status = 'sent', delivery_error = null where id = m.id;
+            update {schema}.conversations set preview = left(m.body, 500), last_outbound_at = now(), first_unanswered_at = null,
+              updated_at = now()
+            where id = m.conversation_id and deleted_at is null;
+          elsif p_status = 'failed' then
+            update {schema}.messages set delivery_status = 'failed', delivery_error = left(p_error, 500) where id = m.id;
+          else
+            return false;
+          end if;
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_add_note(p_conversation_id uuid, p_body text, p_client_ref uuid) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $fn$
+        declare sk text := 'note:' || p_client_ref::text;
+        begin
+          if p_client_ref is null then
+            return false;
+          end if;
+          if exists (select 1 from {schema}.messages where client_ref = p_client_ref and deleted_at is null) then
+            return false;
+          end if;
+          if not exists (select 1 from {schema}.conversations where id = p_conversation_id and deleted_at is null) then
+            return false;
+          end if;
+          insert into {schema}.messages (conversation_id, direction, source_key, body, sent_at, author, delivery_status, client_ref)
+          values (p_conversation_id, 'note', sk, p_body, now(), flutics_rt.current_user_id(), 'received', p_client_ref);
+          return true;
+        end;
+        $fn$;
+      - |
+        -- seed:begin (generated by scripts/gen-seeds.ts from apps/seed-fixture.ts; edit those, not this block)
+        create or replace function {schema}.inbox_seed_demo() returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $seed$
+        declare v_yy text := to_char(now(), 'YY'); v_ch uuid;
+        begin
+        if exists (select 1 from {schema}.participants where source_key = 'demo:p1' and deleted_at is null) then return true; end if;
+        insert into {schema}.channels (kind, name, external_account_id, secret_name, status)
+        values ('instagram', 'Instagram (demonstração)', 'demo-instagram', 'demo-sem-credencial', 'paused') on conflict do nothing;
+        select id into v_ch from {schema}.channels where kind = 'instagram' and external_account_id = 'demo-instagram' and deleted_at is null;
+        if v_ch is null then return false; end if;
+        insert into {schema}.participants (channel_id, external_id, handle, display_name, source_key, sales_contact_id, sales_account_id) values
+          (v_ch, 'demo-1', 'loja.aurora', 'Loja Aurora', 'demo:p1', 'c0010000-0000-4000-8000-000000000004', 'a0010000-0000-4000-8000-000000000004'),
+          (v_ch, 'demo-2', 'hotel.serraazul', 'Hotel Serra Azul', 'demo:p2', 'c0010000-0000-4000-8000-000000000001', 'a0010000-0000-4000-8000-000000000001'),
+          (v_ch, 'demo-3', 'casabrisa.interiores', 'Casa Brisa', 'demo:p3', 'c0010000-0000-4000-8000-000000000005', 'a0010000-0000-4000-8000-000000000005')
+        on conflict do nothing;
+        insert into {schema}.conversations (channel_id, participant_id, kind, status, priority, last_inbound_at, last_outbound_at, first_unanswered_at, preview, source_key, sales_contact_id, sales_account_id, sales_opportunity_id)
+        select v_ch, p.id, 'dm', v.status, v.priority, now() - make_interval(hours => v.inb), case when v.outb is null then null else now() - make_interval(hours => v.outb) end,
+               case when v.outb is null then now() - make_interval(hours => v.inb) else null end, v.preview, v.sk, v.contact::uuid, v.acc::uuid, v.opp::uuid
+        from (values
+          ('demo:p1', 'demo:c1', 'open', 'high', 3, null::int, 'Oi! Quando chega o nosso pedido ' || 'PV-' || v_yy || '-0003' || '? Já saiu da fábrica?', 'c0010000-0000-4000-8000-000000000004', 'a0010000-0000-4000-8000-000000000004', '0a010000-0000-4000-8000-000000000012'),
+          ('demo:p2', 'demo:c2', 'pending', 'normal', 30, 28, 'Enviamos o orçamento ' || 'OR-' || v_yy || '-0010' || '; aguardamos a aprovação.', 'c0010000-0000-4000-8000-000000000001', 'a0010000-0000-4000-8000-000000000001', '0a010000-0000-4000-8000-000000000011'),
+          ('demo:p3', 'demo:c3', 'closed', 'normal', 360, 359, 'Obrigado pelo retorno! Seguimos à disposição para a próxima.', 'c0010000-0000-4000-8000-000000000005', 'a0010000-0000-4000-8000-000000000005', '0a010000-0000-4000-8000-000000000013')
+        ) as v(psk, sk, status, priority, inb, outb, preview, contact, acc, opp)
+        join {schema}.participants p on p.source_key = v.psk and p.deleted_at is null
+        on conflict do nothing;
+        insert into {schema}.messages (conversation_id, direction, source_key, body, sent_at, delivery_status)
+        select c.id, v.dir, v.sk, v.body, v.at, v.st from (values
+          ('demo:c1', 'inbound', 'demo:m1-1', 'Oi! Quando chega o nosso pedido ' || 'PV-' || v_yy || '-0003' || '? Já saiu da fábrica?', now() - make_interval(hours => 3), 'received'),
+          ('demo:c2', 'inbound', 'demo:m2-1', 'Pode me mandar um orçamento para 30 arandelas Lis e 10 pendentes cúpula?', now() - make_interval(hours => 30), 'received'),
+          ('demo:c2', 'outbound', 'demo:m2-2', 'Enviamos o orçamento ' || 'OR-' || v_yy || '-0010' || '; aguardamos a aprovação.', now() - make_interval(hours => 28), 'sent'),
+          ('demo:c3', 'inbound', 'demo:m3-1', 'Para a filial vamos fechar com outro fornecedor, obrigado.', now() - make_interval(hours => 362), 'received'),
+          ('demo:c3', 'outbound', 'demo:m3-2', 'Obrigado pelo retorno! Seguimos à disposição para a próxima.', now() - make_interval(hours => 359), 'sent')
+        ) as v(csk, dir, sk, body, at, st) join {schema}.conversations c on c.source_key = v.csk and c.deleted_at is null
+        on conflict do nothing;
+        -- created_by stays null even when an admin loads the demo, so clear can tell these from user-written replies.
+        insert into {schema}.canned_replies (title, body, channel_kinds, created_by)
+        select v.title, v.body, '["instagram","facebook","whatsapp"]'::jsonb, null
+        from (values
+          ('Boas-vindas', 'Olá! Obrigado pelo contato. Já vamos ajudar você.'),
+          ('Prazo de entrega', 'O prazo depende do produto; confirmamos a data ao fechar o pedido.'),
+          ('Orçamento enviado', 'Enviamos o orçamento. Qualquer dúvida, é só responder aqui.')
+        ) as v(title, body)
+        where not exists (select 1 from {schema}.canned_replies c where c.title = v.title and c.deleted_at is null);
+        insert into {schema}.settings (singleton, demo_mode, seed_version) values ('main', true, 2)
+        on conflict (singleton) where deleted_at is null do update set demo_mode = true, seed_version = 2;
+        return true;
+        end;
+        $seed$;
+        create or replace function {schema}.inbox_reseed_legacy() returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $re$
+        declare v_stamps bigint; v_edited bigint;
+        begin
+          if exists (select 1 from {schema}.settings where (demo_mode is false or seed_version >= 2) and deleted_at is null) then return false; end if;
+          select count(distinct created_at), count(*) filter (where updated_at <> created_at) into v_stamps, v_edited from (
+              select created_at, updated_at from {schema}.channels
+              union all select created_at, updated_at from {schema}.participants
+              union all select created_at, updated_at from {schema}.conversations
+              union all select created_at, updated_at from {schema}.messages
+          ) x;
+          if v_stamps > 1 or v_edited > 0 then return false; end if;
+          begin
+            perform {schema}.inbox_clear_demo();
+            return {schema}.inbox_seed_demo();
+          exception when others then
+            raise warning 'inbox: demo reseed skipped (%)', sqlerrm;
+            return false;
+          end;
+        end; $re$;
+        -- seed:end
+        create or replace function {schema}.inbox_clear_demo() returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $clear$
+        begin
+          delete from {schema}.sla_events where conversation_id in (select id from {schema}.conversations where source_key like 'demo:%');
+          delete from {schema}.messages where source_key like 'demo:%';
+          delete from {schema}.conversations where source_key like 'demo:%';
+          delete from {schema}.participants where source_key like 'demo:%';
+          delete from {schema}.channels where external_account_id = 'demo-instagram';
+          -- Seeded replies have no author; replies people wrote with the same title are kept.
+          delete from {schema}.canned_replies where created_by is null and title in ('Boas-vindas', 'Prazo de entrega', 'Orçamento enviado');
+          update {schema}.settings set demo_mode = false where singleton = 'main' and deleted_at is null;
+          return true;
+        end; $clear$;
+        create or replace function {schema}.inbox_seed_if_empty() returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $auto$
+        begin
+          -- First install: load the demo data once, only while the channels table has never held a row.
+          if exists (select 1 from {schema}.channels) then return {schema}.inbox_reseed_legacy(); end if;
+          if exists (select 1 from {schema}.settings where demo_mode is false and deleted_at is null) then return false; end if;
+          return {schema}.inbox_seed_demo();
+        end; $auto$;
+        create or replace function {schema}.inbox_delete_conversation(p_id uuid) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $dc$
+        declare v_now timestamptz := now();
+        begin
+          if not exists (select 1 from {schema}.conversations where id = p_id and deleted_at is null for update) then return false; end if;
+          update {schema}.sla_events set deleted_at = v_now, updated_at = v_now where conversation_id = p_id and deleted_at is null;
+          update {schema}.messages set deleted_at = v_now, updated_at = v_now where conversation_id = p_id and deleted_at is null;
+          update {schema}.conversations set deleted_at = v_now, updated_at = v_now where id = p_id;
+          return true;
+        end; $dc$;
+        create or replace function {schema}.inbox_delete_channel(p_id uuid) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $dch$
+        declare v_now timestamptz := now();
+        begin
+          if not exists (select 1 from {schema}.channels where id = p_id and deleted_at is null for update) then return false; end if;
+          if exists (select 1 from {schema}.conversations where channel_id = p_id and deleted_at is null) then raise exception 'HAS_CONVERSATIONS'; end if;
+          update {schema}.participants set deleted_at = v_now, updated_at = v_now where channel_id = p_id and deleted_at is null;
+          update {schema}.channels set deleted_at = v_now, updated_at = v_now where id = p_id;
+          return true;
+        end; $dch$;
+        create or replace function {schema}.inbox_clear_all_data(p_confirm text) returns jsonb
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $ca$
+        declare n bigint := 0; x bigint;
+        begin
+          if p_confirm is distinct from 'DELETE ALL' then raise exception 'CONFIRM_REQUIRED'; end if;
+          update {schema}.sla_events set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.messages set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.conversations set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.participants set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.channels set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.canned_replies set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.settings set demo_mode = false, seed_version = 0 where singleton = 'main';
+          return jsonb_build_object('deleted', n);
+        end; $ca$;
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales-manager') or has_group('ops-admin')"
+      delete: "false"
+
+  channels:
+    columns:
+      kind: { type: enum, values: [instagram, facebook, whatsapp], required: true }
+      name: { type: text, required: true, max_length: 120 }
+      external_account_id: { type: text, required: true, max_length: 128 }
+      secret_name: { type: text, required: true, max_length: 200 }
+      status: { type: enum, values: [active, paused, error], default: active }
+      last_event_at: { type: timestamp }
+    indexes: [[kind, status]]
+    hooks:
+      - "create unique index if not exists channels_external_uq on {schema}.channels (kind, external_account_id) where deleted_at is null"
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      delete: "has_group('sales-manager') or has_group('ops-admin')"
+
+  participants:
+    columns:
+      channel_id: { type: ref, table: channels, on_delete: cascade, required: true }
+      external_id: { type: text, required: true, max_length: 128 }
+      handle: { type: text, max_length: 64 }
+      display_name: { type: text, required: true, max_length: 200 }
+      avatar_url: { type: text, max_length: 400 }
+      sales_contact_id: { type: uuid }
+      sales_account_id: { type: uuid }
+      source_key: { type: text, max_length: 200 }
+    indexes: [[channel_id]]
+    hooks:
+      - "create unique index if not exists participants_channel_external_uq on {schema}.participants (channel_id, external_id) where deleted_at is null"
+      - "create unique index if not exists participants_source_key_uq on {schema}.participants (source_key) where source_key is not null and deleted_at is null"
+      - |
+        do $trgm$
+        declare ns text;
+        begin
+          select n.nspname into ns from pg_extension x join pg_namespace n on n.oid = x.extnamespace where x.extname = 'pg_trgm';
+          if ns is null then return; end if;
+          execute format('create index if not exists participants_display_name_trgm on {schema}.participants using gin (display_name %I.gin_trgm_ops)', ns);
+          execute format('create index if not exists participants_handle_trgm on {schema}.participants using gin (handle %I.gin_trgm_ops)', ns);
+        exception when insufficient_privilege then
+          raise warning 'pg_trgm indexes skipped on {schema}.participants: %', sqlerrm;
+        end $trgm$;
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      delete: "has_group('sales-manager') or has_group('ops-admin')"
+
+  conversations:
+    columns:
+      channel_id: { type: ref, table: channels, on_delete: cascade, required: true }
+      participant_id: { type: ref, table: participants, on_delete: cascade, required: true }
+      kind: { type: enum, values: [dm, comment_thread], required: true }
+      status: { type: enum, values: [open, pending, snoozed, closed], default: open }
+      assignee: { type: user }
+      priority: { type: enum, values: [normal, high], default: normal }
+      last_inbound_at: { type: timestamp }
+      last_outbound_at: { type: timestamp }
+      first_unanswered_at: { type: timestamp }
+      sla_due_at: { type: timestamp }
+      sla_state: { type: enum, values: [ok, warning, breached], default: ok }
+      reply_window_ends_at: { type: timestamp }
+      sales_contact_id: { type: uuid }
+      sales_account_id: { type: uuid }
+      sales_opportunity_id: { type: uuid }
+      tags: { type: json }
+      post_ref: { type: text, max_length: 400 }
+      preview: { type: text, max_length: 500 }
+      snoozed_until: { type: timestamp }
+      source_key: { type: text, max_length: 200 }
+      client_ref: { type: uuid }
+    indexes: [[status, priority], [channel_id, status]]
+    hooks:
+      - "create unique index if not exists conversations_source_key_uq on {schema}.conversations (source_key) where source_key is not null and deleted_at is null"
+      - "create unique index if not exists conversations_client_ref_uq on {schema}.conversations (client_ref) where client_ref is not null and deleted_at is null"
+      - |
+        create or replace function {schema}.trg_conversation_clock() returns trigger language plpgsql security definer set search_path = {schema}, flutics_rt, public as $$
+        declare v_min int;
+        begin
+        if new.kind = 'dm' and new.last_inbound_at is not null and (tg_op = 'INSERT' or new.last_inbound_at is distinct from old.last_inbound_at) then
+          new.reply_window_ends_at := new.last_inbound_at + interval '24 hours';
+        end if;
+        if new.first_unanswered_at is null then
+          new.sla_due_at := null;
+        elsif (tg_op = 'INSERT' and new.sla_due_at is null) or (tg_op = 'UPDATE' and new.first_unanswered_at is distinct from old.first_unanswered_at) then
+          select first_response_sla_min into v_min from {schema}.settings where singleton = 'main' and deleted_at is null;
+          new.sla_due_at := new.first_unanswered_at + make_interval(mins => coalesce(v_min, 120));
+        end if;
+        return new;
+        end; $$;
+        drop trigger if exists trg_conversation_clock on {schema}.conversations;
+        create trigger trg_conversation_clock before insert or update of last_inbound_at, first_unanswered_at on {schema}.conversations for each row execute function {schema}.trg_conversation_clock();
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      delete: "has_group('sales-manager') or has_group('ops-admin')"
+
+  messages:
+    columns:
+      conversation_id: { type: ref, table: conversations, on_delete: cascade, required: true }
+      direction: { type: enum, values: [inbound, outbound, note], required: true }
+      source_key: { type: text, required: true, max_length: 200 }
+      body: { type: text, required: true, max_length: 8000 }
+      attachments: { type: json }
+      sent_at: { type: timestamp, required: true }
+      author: { type: user }
+      delivery_status: { type: enum, values: [received, draft, queued, sent, failed], default: received }
+      delivery_error: { type: text, max_length: 500 }
+      drafted_by_agent: { type: boolean, default: false }
+      approved_by: { type: user }
+      client_ref: { type: uuid }
+    indexes: [[conversation_id, sent_at]]
+    hooks:
+      - "create unique index if not exists messages_source_key_uq on {schema}.messages (source_key) where deleted_at is null"
+      - "create unique index if not exists messages_client_ref_uq on {schema}.messages (client_ref) where client_ref is not null and deleted_at is null"
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      delete: "has_group('sales-manager') or has_group('ops-admin')"
+
+  canned_replies:
+    columns:
+      title: { type: text, required: true, max_length: 120 }
+      body: { type: text, required: true, max_length: 4000 }
+      channel_kinds: { type: json, required: true }
+      active: { type: boolean, default: true }
+    indexes: [[active]]
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      delete: "has_group('sales-manager') or has_group('ops-admin')"
+
+  sla_events:
+    columns:
+      conversation_id: { type: ref, table: conversations, on_delete: cascade, required: true }
+      kind: { type: enum, values: [first_response_due, warning, breached, cleared, snooze_started, snooze_ended], required: true }
+      at: { type: timestamp, required: true, default: $now }
+      detail: { type: text, max_length: 400 }
+      client_ref: { type: uuid }
+    indexes: [[conversation_id, at]]
+    hooks:
+      - "create unique index if not exists sla_events_client_ref_uq on {schema}.sla_events (client_ref) where client_ref is not null and deleted_at is null"
+      - |
+        -- Plain (invoker) functions: the caller's row-level security still decides who may snooze or close.
+        -- client_ref is text because the platform rejects a bound optional uuid argument when it is omitted.
+        create or replace function {schema}.inbox_snooze(p_conversation_id uuid, p_until timestamptz, p_ref text) returns boolean
+        language plpgsql set search_path = {schema}, flutics_rt, public as $fn$
+        declare v_ref uuid := nullif(p_ref, '')::uuid;
+        begin
+          if v_ref is not null and exists (select 1 from {schema}.sla_events where client_ref = v_ref and deleted_at is null) then return false; end if;
+          update {schema}.conversations set status = 'snoozed', snoozed_until = p_until where id = p_conversation_id and deleted_at is null;
+          if not found then return false; end if;
+          insert into {schema}.sla_events (conversation_id, kind, detail, client_ref) values (p_conversation_id, 'snooze_started', 'Snooze até', v_ref);
+          return true;
+        end;
+        $fn$;
+        create or replace function {schema}.inbox_close(p_conversation_id uuid, p_ref text) returns boolean
+        language plpgsql set search_path = {schema}, flutics_rt, public as $fn$
+        declare v_ref uuid := nullif(p_ref, '')::uuid;
+        begin
+          if v_ref is not null and exists (select 1 from {schema}.conversations where client_ref = v_ref and deleted_at is null) then return false; end if;
+          update {schema}.conversations set status = 'closed', client_ref = v_ref where id = p_conversation_id and deleted_at is null;
+          return found;
+        end;
+        $fn$;
+    rls:
+      select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
+      insert: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      update: "false"
+      delete: "false"
+
+imports:
+  - sales.contacts_v1
+  - sales.contact_merges_v1
+  - sales.account_merges_v1
+  - sales.opportunities_v1
+  - sales.accounts_v1
+  - sales.create_contact_v1
+  - sales.create_opportunity_v1
+
+links:
+  conversation: "/conversas/{id}"
+search:
+  query: search_all
+
+queries:
+  - id: search_all
+    description: Busca única do workspace (Flutics Search); roda como a pessoa, então as regras de acesso valem.
+    sql: |
+      select * from (
+        select distinct on (id) type, id, title, subtitle from (
+          (select 'conversation' as type, c.id::text as id, p.display_name as title, left(coalesce(c.preview, ''), 80) as subtitle from conversations c join channels ch on ch.id = c.channel_id and ch.deleted_at is null join participants p on p.id = c.participant_id and p.deleted_at is null where c.deleted_at is null and (p.display_name ilike '%'||:q||'%' or p.handle ilike '%'||:q||'%') limit 10)
+        union all
+          (select 'conversation' as type, c.id::text as id, p.display_name as title, left(m.body, 80) as subtitle from messages m join conversations c on c.id = m.conversation_id and c.deleted_at is null join channels ch on ch.id = c.channel_id and ch.deleted_at is null join participants p on p.id = c.participant_id and p.deleted_at is null where m.deleted_at is null and m.body ilike '%'||:q||'%' limit 10)
+        ) u order by id
+      ) r order by r.title, r.id limit 10
+    args:
+      q: { type: text, required: true, max_length: 120, description: Texto buscado. }
+    rate_limit: 120/min
+
+  - id: can_seed
+    description: Informa se a pessoa pode carregar dados de demonstração (ops-admin).
+    sql: select has_group('ops-admin') as admin
+    rate_limit: 60/min
+
+  - id: conversations_queue
+    description: Fila de conversas abertas para a UI do Inbox.
+    sql: |
+      select c.id, c.channel_id, ch.kind as channel_kind, c.participant_id,
+             p.display_name as participant_name, p.handle as participant_handle,
+             c.kind, c.status, c.assignee, u.name as assignee_name, c.priority,
+             c.last_inbound_at, c.last_outbound_at, c.first_unanswered_at,
+             c.sla_due_at, case
+               when c.first_unanswered_at is null or c.sla_due_at is null then 'ok'
+               when now() >= c.sla_due_at then 'breached'
+               when now() >= c.first_unanswered_at + (c.sla_due_at - c.first_unanswered_at)
+                 * coalesce((select warning_at_pct from settings where singleton = 'main' and deleted_at is null), 75) / 100.0 then 'warning'
+               else 'ok'
+             end as sla_state, c.reply_window_ends_at,
+             coalesce(cm.merged_into, c.sales_contact_id) as sales_contact_id, coalesce(am.merged_into, c.sales_account_id) as sales_account_id, c.sales_opportunity_id,
+             coalesce(c.tags::jsonb, '[]'::jsonb)::json as tags, c.post_ref, c.preview,
+             ct.full_name as sales_contact_name,
+             coalesce(ac.trade_name, ac.legal_name) as sales_account_name,
+             op.title as sales_opportunity_title
+      from conversations c
+      join channels ch on ch.id = c.channel_id and ch.deleted_at is null
+      join participants p on p.id = c.participant_id and p.deleted_at is null
+      left join flutics_users u on u.id = c.assignee
+      left join contact_merges_v1 cm on cm.id = c.sales_contact_id
+      left join account_merges_v1 am on am.id = c.sales_account_id
+      left join contacts_v1 ct on ct.id = coalesce(cm.merged_into, c.sales_contact_id)
+      left join accounts_v1 ac on ac.id = coalesce(am.merged_into, c.sales_account_id)
+      left join opportunities_v1 op on op.id = c.sales_opportunity_id
+      where c.deleted_at is null
+        and (c.status = 'closed') = coalesce(:closed, false)
+      order by coalesce(c.first_unanswered_at, c.last_inbound_at) desc nulls last, c.id
+      limit 300
+    args:
+      closed: { type: boolean, optional: true, description: Listar as encerradas. }
+    rate_limit: 120/min
+
+  - id: conversation_detail
+    description: Cabeçalho de uma conversa.
+    sql: |
+      select c.id, c.channel_id, ch.kind as channel_kind, c.participant_id,
+             p.display_name as participant_name, p.handle as participant_handle,
+             ch.external_account_id as channel_external_account_id, p.external_id as participant_external_id,
+             c.kind, c.status, c.assignee, u.name as assignee_name, c.priority,
+             c.last_inbound_at, c.last_outbound_at, c.first_unanswered_at,
+             c.sla_due_at, case
+               when c.first_unanswered_at is null or c.sla_due_at is null then 'ok'
+               when now() >= c.sla_due_at then 'breached'
+               when now() >= c.first_unanswered_at + (c.sla_due_at - c.first_unanswered_at)
+                 * coalesce((select warning_at_pct from settings where singleton = 'main' and deleted_at is null), 75) / 100.0 then 'warning'
+               else 'ok'
+             end as sla_state, c.reply_window_ends_at,
+             coalesce(cm.merged_into, c.sales_contact_id) as sales_contact_id, coalesce(am.merged_into, c.sales_account_id) as sales_account_id, c.sales_opportunity_id,
+             coalesce(c.tags::jsonb, '[]'::jsonb)::json as tags, c.post_ref, c.preview,
+             ct.full_name as sales_contact_name,
+             coalesce(ac.trade_name, ac.legal_name) as sales_account_name,
+             op.title as sales_opportunity_title
+      from conversations c
+      join channels ch on ch.id = c.channel_id and ch.deleted_at is null
+      join participants p on p.id = c.participant_id and p.deleted_at is null
+      left join flutics_users u on u.id = c.assignee
+      left join contact_merges_v1 cm on cm.id = c.sales_contact_id
+      left join account_merges_v1 am on am.id = c.sales_account_id
+      left join contacts_v1 ct on ct.id = coalesce(cm.merged_into, c.sales_contact_id)
+      left join accounts_v1 ac on ac.id = coalesce(am.merged_into, c.sales_account_id)
+      left join opportunities_v1 op on op.id = c.sales_opportunity_id
+      where c.deleted_at is null
+        and c.id = :conversation_id
+      order by c.id
+      limit 1
+    args:
+      conversation_id: { type: uuid, required: true, description: Id da conversa. }
+    rate_limit: 120/min
+
+  - id: team_members
+    description: Pessoas que podem assumir conversas.
+    sql: |
+      select distinct gm.user_id, gm.name
+      from flutics_group_members gm join flutics_groups g on g.id = gm.group_id
+      where g.slug in ('sales', 'sales-manager')
+      order by gm.name, gm.user_id
+    args: {}
+    rate_limit: 60/min
+
+  - id: sales_contacts
+    description: Contatos de Vendas para vincular a uma conversa.
+    sql: |
+      select id, full_name, email from contacts_v1
+      where (:q is null or full_name ilike '%'||:q||'%' or coalesce(email,'') ilike '%'||:q||'%')
+      order by full_name, id
+      limit 100
+    args:
+      q: { type: text, optional: true, max_length: 120, description: Busca por nome ou e-mail. }
+    rate_limit: 120/min
+
+  - id: sales_accounts
+    description: Empresas de Vendas.
+    sql: |
+      select id, legal_name, trade_name from accounts_v1 order by legal_name, id limit 200
+    args: {}
+    rate_limit: 60/min
+
+  - id: sales_opportunities
+    description: Oportunidades abertas de Vendas.
+    sql: |
+      select id, title from opportunities_v1 where stage not in ('won', 'lost') order by title, id limit 200
+    args: {}
+    rate_limit: 60/min
+
+  - id: contacts_named
+    description: Contatos de Vendas com exatamente este nome.
+    sql: |
+      select id from contacts_v1 where full_name = :name order by id limit 200
+    args:
+      name: { type: text, required: true, max_length: 200, description: Nome completo. }
+    rate_limit: 120/min
+
+  - id: opportunities_titled
+    description: Oportunidades de Vendas com exatamente este título.
+    sql: |
+      select id from opportunities_v1 where title = :name order by id limit 200
+    args:
+      name: { type: text, required: true, max_length: 240, description: Título. }
+    rate_limit: 120/min
+
+  - id: participant_detail
+    description: Participante (IGSID / PSID) de uma conversa.
+    sql: |
+      select p.id, p.channel_id, p.external_id, p.handle, p.display_name, p.avatar_url,
+             coalesce(cm.merged_into, p.sales_contact_id) as sales_contact_id, coalesce(am.merged_into, p.sales_account_id) as sales_account_id
+      from participants p
+      left join contact_merges_v1 cm on cm.id = p.sales_contact_id
+      left join account_merges_v1 am on am.id = p.sales_account_id
+      where p.id = :participant_id and p.deleted_at is null
+      order by p.id
+      limit 1
+    args:
+      participant_id: { type: uuid, required: true, description: Id do participante. }
+    rate_limit: 120/min
+
+  - id: messages_list
+    description: Histórico de mensagens de uma conversa.
+    sql: |
+      select m.id, m.conversation_id, m.direction, m.source_key, m.body,
+             coalesce(m.attachments::jsonb, '[]'::jsonb)::json as attachments,
+             m.sent_at, m.author,
+             case when m.direction = 'inbound' then p.display_name else u.name end as author_name,
+             m.delivery_status, m.delivery_error, m.drafted_by_agent, m.approved_by, m.client_ref
+      from messages m
+      join conversations c on c.id = m.conversation_id and c.deleted_at is null
+      join participants p on p.id = c.participant_id and p.deleted_at is null
+      left join flutics_users u on u.id = m.author
+      where m.conversation_id = :conversation_id and m.deleted_at is null
+      order by m.sent_at, m.id
+    args:
+      conversation_id: { type: uuid, required: true, description: Id da conversa. }
+    rate_limit: 120/min
+
+  - id: channels_list
+    description: Canais conectados.
+    sql: |
+      select id, kind, name, external_account_id, secret_name, status, last_event_at
+      from channels where deleted_at is null
+      order by kind, name, id
+    args: {}
+    rate_limit: 60/min
+
+  - id: canned_replies_list
+    description: Respostas prontas ativas e inativas.
+    sql: |
+      select id, title, body, channel_kinds, active
+      from canned_replies where deleted_at is null
+      order by active desc, title, id
+    args: {}
+    rate_limit: 60/min
+
+  - id: get_settings
+    description: Configurações singleton do Inbox.
+    sql: |
+      select first_response_sla_min, warning_at_pct, business_hours, notify_group, auto_assign
+      from settings where singleton = 'main' and deleted_at is null
+      order by singleton, id
+    args: {}
+    rate_limit: 60/min
+
+  - id: meta_webhook_verify
+    description: Verificação Meta (hub.challenge) quando intake está configurado.
+    sql: |
+      select v.challenge
+      from (select inbox_meta_verify(:hub_mode, :hub_verify_token, :hub_challenge) as challenge) v
+      where v.challenge is not null
+      order by v.challenge
+    args:
+      hub_mode: { type: text, required: true, max_length: 32, description: hub.mode }
+      hub_verify_token: { type: text, required: true, max_length: 200, description: hub.verify_token }
+      hub_challenge: { type: text, required: true, max_length: 500, description: hub.challenge }
+    allow_anonymous: true
+    allow_external: true
+    rate_limit: 60/min
+
+actions:
+  - id: seed_demo
+    description: Carrega dados de demonstração. Pode ser repetida sem duplicar.
+    kind: transaction
+    require: ops-admin
+    agent: true
+    assertions:
+      - id: seed_ok
+        sql: "select inbox_seed_demo()"
+        error: { code: SEED_FAILED, message: Falha ao carregar dados de demonstração. }
+    rate_limit: 5/min
+
+  - id: clear_demo
+    description: Remove os dados de demonstração e impede que voltem.
+    kind: transaction
+    require: ops-admin
+    assertions:
+      - id: clear_ok
+        sql: "select inbox_clear_demo()"
+        error: { code: CLEAR_FAILED, message: Falha ao remover dados de demonstração. }
+    rate_limit: 5/min
+
+  - id: delete_conversation
+    description: Exclui uma conversa e suas mensagens.
+    kind: transaction
+    require: sales-manager
+    agent: { enabled: true, confirm: true }
+    args:
+      conversation_id: { type: uuid, required: true, description: Id da conversa. }
+    assertions:
+      - id: deleted
+        sql: "select inbox_delete_conversation(:conversation_id)"
+        error: { code: DELETE_FAILED, message: Conversa não encontrada. }
+    rate_limit: 60/min
+
+  - id: delete_channel
+    description: Exclui canal sem conversas.
+    kind: transaction
+    require: sales-manager
+    agent: { enabled: true, confirm: true }
+    args:
+      channel_id: { type: uuid, required: true, description: Id do canal. }
+    assertions:
+      - id: deleted
+        sql: "select inbox_delete_channel(:channel_id)"
+        error: { code: DELETE_FAILED, message: Canal não encontrado ou com conversas. }
+    rate_limit: 60/min
+
+  - id: clear_all_data
+    description: Apaga irreversivelmente todos os dados do Inbox (digite DELETE ALL).
+    kind: transaction
+    require: ops-admin
+    agent: { enabled: true, confirm: true }
+    args:
+      confirm: { type: text, required: true, description: Digite DELETE ALL para confirmar. }
+    assertions:
+      - id: cleared
+        sql: "select (inbox_clear_all_data(:confirm)->>'deleted') is not null"
+        error: { code: CLEAR_FAILED, message: Confirmação inválida ou falha ao apagar dados. }
+    rate_limit: 2/min
+
+  - id: save_settings
+    description: Atualiza ajustes do Inbox (singleton).
+    kind: transaction
+    require: sales-manager
+    args:
+      first_response_sla_min: { type: int, optional: true, min: 1, max: 10080, description: SLA primeira resposta. }
+      warning_at_pct: { type: int, optional: true, min: 1, max: 99, description: Percentual de alerta. }
+      business_hours: { type: text, optional: true, max_length: 240, description: Horário comercial. }
+      notify_group: { type: text, optional: true, max_length: 64, description: Grupo notificado. }
+      auto_assign: { type: enum, ref: settings.auto_assign, optional: true, description: Atribuição automática. }
+      meta_webhook_enabled: { type: boolean, optional: true, description: Habilita intake Meta (stub). }
+      meta_verify_token: { type: text, optional: true, max_length: 200, description: Token de verificação Meta. }
+      meta_app_secret: { type: text, optional: true, max_length: 200, description: App secret para assinatura (stub). }
+      meta_webhook_channel_id: { type: uuid, optional: true, description: Canal que recebe eventos Meta. }
+    mutations:
+      - kind: update
+        table: settings
+        where: "singleton = 'main'"
+        set:
+          first_response_sla_min: ":first_response_sla_min"
+          warning_at_pct: ":warning_at_pct"
+          business_hours: ":business_hours"
+          notify_group: ":notify_group"
+          auto_assign: ":auto_assign"
+          meta_webhook_enabled: ":meta_webhook_enabled"
+          meta_verify_token: ":meta_verify_token"
+          meta_app_secret: ":meta_app_secret"
+          meta_webhook_channel_id: ":meta_webhook_channel_id"
+    rate_limit: 30/min
+
+  - id: send_reply
+    description: Enfileira uma resposta; o app a envia pelo broker Meta e registra o resultado.
+    kind: transaction
+    agent: false
+    require: sales
+    args:
+      conversation_id: { type: uuid, required: true, description: Conversa. }
+      body: { type: text, required: true, max_length: 8000, description: Texto. }
+      client_ref: { type: uuid, required: true, description: Idempotência. }
+    assertions:
+      - id: conv
+        sql: "select exists (select 1 from conversations where id = :conversation_id and deleted_at is null)"
+        error: { code: NOT_FOUND, message: Conversa não encontrada. }
+      - id: window
+        sql: "select exists (select 1 from conversations where id = :conversation_id and kind = 'dm' and (reply_window_ends_at is null or reply_window_ends_at > now()))"
+        error: { code: WINDOW_CLOSED, message: A janela de 24 h está encerrada ou a conversa não é uma DM. }
+      - id: length
+        sql: "select octet_length(:body) <= 1000"
+        error: { code: TOO_LONG, message: A mensagem passa de 1000 bytes aceitos pela Meta. }
+      - id: fresh
+        sql: "select not exists (select 1 from messages where client_ref = :client_ref and deleted_at is null and delivery_status <> 'failed')"
+        error: { code: DUPLICATE, message: Resposta já enviada para client_ref. }
+      - id: ok
+        sql: "select inbox_send_reply(:conversation_id, :body, :client_ref)"
+        error: { code: FAILED, message: Não foi possível enfileirar a resposta. }
+    mutations: []
+    rate_limit: 120/min
+
+
+  - id: sync_meta_channel
+    description: Cria, reativa ou pausa o canal de uma conta Meta conectada ou desconectada.
+    kind: transaction
+    agent: false
+    require: sales-manager
+    args:
+      account_id: { type: text, required: true, max_length: 64, description: Id da conta na Meta. }
+      name: { type: text, default: "", max_length: 120, description: Nome da conta. }
+      connected: { type: boolean, required: true, description: Conectada (true) ou desconectada (false). }
+    assertions:
+      - id: sync
+        sql: "select inbox_sync_meta_channel(:account_id, :name, :connected)"
+        error: { code: INVALID, message: Id de conta inválido. }
+    mutations: []
+    rate_limit: 120/min
+
+  - id: mark_reply_status
+    description: Registra o resultado do envio da resposta pelo broker Meta.
+    kind: transaction
+    agent: false
+    require: sales
+    args:
+      client_ref: { type: uuid, required: true, description: Referência da resposta. }
+      status: { type: enum, values: [sent, failed], required: true, description: Resultado do envio. }
+      error: { type: text, default: "", max_length: 500, description: Erro devolvido pelo envio. }
+    assertions:
+      - id: reply
+        sql: "select inbox_mark_reply(:client_ref, :status, :error)"
+        error: { code: NOT_FOUND, message: Resposta não encontrada para client_ref. }
+    mutations: []
+    rate_limit: 120/min
+
+
+  - id: add_internal_note
+    description: Nota interna na conversa.
+    kind: transaction
+    require: sales
+    args:
+      conversation_id: { type: uuid, required: true }
+      body: { type: text, required: true, max_length: 8000 }
+      client_ref: { type: uuid, required: true }
+    assertions:
+      - id: conv
+        sql: "select exists (select 1 from conversations where id = :conversation_id and deleted_at is null)"
+        error: { code: NOT_FOUND, message: Conversa não encontrada. }
+      - id: fresh
+        sql: "select not exists (select 1 from messages where client_ref = :client_ref and deleted_at is null)"
+        error: { code: DUPLICATE, message: Nota já registrada. }
+      - id: ok
+        sql: "select inbox_add_note(:conversation_id, :body, :client_ref)"
+        error: { code: FAILED, message: Não foi possível registrar a nota. }
+    mutations: []
+    rate_limit: 120/min
+
+
+  - id: assign_conversation
+    description: Atribui conversa a um usuário.
+    kind: transaction
+    args:
+      conversation_id: { type: uuid, required: true }
+      assignee: { type: user, optional: true, description: Responsável; omitir para desatribuir. }
+    mutations:
+      - kind: update
+        table: conversations
+        where: "id = :conversation_id"
+        set:
+          assignee: ":assignee"
+    rate_limit: 120/min
+
+  - id: snooze_conversation
+    description: Adia conversa até um horário.
+    kind: transaction
+    args:
+      conversation_id: { type: uuid, required: true }
+      snoozed_until: { type: timestamp, required: true }
+      client_ref: { type: text, optional: true, default: "", description: "Chave idempotente (UUID); omitida, não há idempotência." }
+    assertions:
+      - id: snoozed
+        sql: "select inbox_snooze(:conversation_id, :snoozed_until, :client_ref)"
+        error: { code: SNOOZE_FAILED, message: Conversa não encontrada ou snooze já aplicado. }
+    mutations: []
+    rate_limit: 60/min
+
+  - id: close_conversation
+    description: Encerra conversa.
+    kind: transaction
+    args:
+      conversation_id: { type: uuid, required: true }
+      client_ref: { type: text, optional: true, default: "", description: "Chave idempotente (UUID); omitida, não há idempotência." }
+    assertions:
+      - id: closed
+        sql: "select inbox_close(:conversation_id, :client_ref)"
+        error: { code: CLOSE_FAILED, message: Conversa não encontrada ou encerramento já aplicado. }
+    mutations: []
+    rate_limit: 60/min
+
+  - id: reconnect_channel
+    description: Marca canal como ativo após reconexão manual.
+    kind: transaction
+    require: sales-manager
+    args:
+      channel_id: { type: uuid, required: true }
+    mutations:
+      - kind: update
+        table: channels
+        where: "id = :channel_id"
+        set:
+          status: active
+    rate_limit: 30/min
+
+  - id: approve_draft
+    description: Aprova (e ajusta) um rascunho do agente, envia pelo broker Meta e registra o resultado.
+    kind: transaction
+    agent: false
+    require: sales
+    args:
+      message_id: { type: uuid, required: true, description: Rascunho. }
+      body: { type: text, required: true, max_length: 8000, description: Texto final. }
+      client_ref: { type: uuid, default: "00000000-0000-0000-0000-000000000000", description: Idempotência do envio; o valor vazio/omitido gera uma referência. }
+    assertions:
+      - id: length
+        sql: "select octet_length(:body) <= 1000"
+        error: { code: TOO_LONG, message: A mensagem passa de 1000 bytes aceitos pela Meta. }
+      - id: ok
+        sql: "select inbox_approve_draft(:message_id, :body, :client_ref)"
+        error: { code: FAILED, message: Não foi possível aprovar o rascunho. }
+    mutations: []
+    rate_limit: 120/min
+
+  - id: unassign_conversation
+    description: Remove o responsável de uma conversa.
+    kind: merge_data
+    table: conversations
+    args:
+      id: { description: Conversa. }
+      assignee: { optional: true, description: Envie vazio (null) para desatribuir. }
+    rate_limit: 120/min
+
+  - id: reopen_conversation
+    description: Reabre uma conversa encerrada ou adiada.
+    kind: transaction
+    args:
+      conversation_id: { type: uuid, required: true, description: Conversa. }
+    mutations:
+      - kind: update
+        table: conversations
+        where: "id = :conversation_id"
+        set:
+          status: open
+    rate_limit: 60/min
+
+  - id: save_channel
+    description: Cadastra ou edita um canal (o token fica no cofre; aqui vai só o nome do segredo).
+    kind: merge_data
+    upsert: true
+    require: sales-manager
+    table: channels
+    args:
+      id: { optional: true, description: "Canal; para criar, informe um UUID novo." }
+      kind: { description: Plataforma. }
+      name: { description: Nome exibido. }
+      external_account_id: { description: Id da conta na Meta. }
+      secret_name: { description: Nome do segredo no cofre. }
+      status: { optional: true, description: Situação. }
+    rate_limit: 30/min
+
+  - id: save_canned_reply
+    description: Cria ou atualiza resposta pronta.
+    kind: merge_data
+    upsert: true
+    require: sales-manager
+    table: canned_replies
+    args:
+      id: { optional: true, description: "Id do registro; para criar, informe um UUID novo." }
+      title: { description: Título. }
+      body: { description: Texto. }
+      channel_kinds: { description: Canais aplicáveis (json). }
+      active: { optional: true }
+    rate_limit: 60/min
+
+  - id: link_sales_contact
+    description: Vincula contato Vendas à conversa e ao participante.
+    kind: transaction
+    args:
+      conversation_id: { type: uuid, required: true }
+      sales_contact_id: { type: uuid, required: true }
+      sales_account_id: { type: uuid, optional: true }
+      client_ref: { type: uuid, optional: true }
+    assertions:
+      - id: contact
+        sql: "select exists (select 1 from contacts_v1 where id = :sales_contact_id)"
+        error: { code: NOT_FOUND, message: Contato não encontrado em Vendas. }
+    mutations:
+      - kind: update
+        table: conversations
+        where: "id = :conversation_id"
+        set:
+          sales_contact_id: ":sales_contact_id"
+          sales_account_id: ":sales_account_id"
+      - kind: update
+        table: participants
+        where: "id = (select participant_id from conversations where id = :conversation_id and deleted_at is null)"
+        set:
+          sales_contact_id: ":sales_contact_id"
+          sales_account_id: ":sales_account_id"
+    rate_limit: 60/min
+
+  - id: link_sales_opportunity
+    description: Vincula oportunidade Vendas à conversa.
+    kind: transaction
+    args:
+      conversation_id: { type: uuid, required: true }
+      sales_opportunity_id: { type: uuid, required: true }
+      client_ref: { type: uuid, optional: true }
+    assertions:
+      - id: opp
+        sql: "select exists (select 1 from opportunities_v1 where id = :sales_opportunity_id)"
+        error: { code: NOT_FOUND, message: Oportunidade não encontrada. }
+    mutations:
+      - kind: update
+        table: conversations
+        where: "id = :conversation_id"
+        set:
+          sales_opportunity_id: ":sales_opportunity_id"
+    rate_limit: 60/min
+
+  - id: meta_event
+    description: Recebe um evento Meta verificado do broker e grava as mensagens no canal correspondente.
+    kind: transaction
+    hook: { secret: meta_broker }
+    args:
+      account_id: { type: text, required: true, max_length: 128, description: Conta Meta (channels.external_account_id). }
+      delivery_id: { type: text, required: true, max_length: 200, description: Id de entrega do broker. }
+      event: { type: json, required: true, description: "Uma entrada Meta, como recebida." }
+    assertions:
+      - id: stored
+        sql: "select inbox_meta_event(:account_id, :event::jsonb)"
+        error: { code: EVENT_FAILED, message: Evento Meta não pôde ser gravado. }
+    mutations: []
+    rate_limit: 600/min
+
+  - id: meta_webhook_intake
+    description: Persiste eventos Meta (stub; no-op sem configuração).
+    kind: transaction
+    allow_anonymous: true
+    allow_external: true
+    args:
+      channel_id: { type: uuid, required: true, description: Canal de destino. }
+      payload: { type: json, required: true, description: Corpo JSON do webhook Meta. }
+      signature: { type: text, optional: true, default: "", max_length: 256, description: Cabeçalho X-Hub-Signature-256 (stub). }
+    assertions:
+      - id: intake
+        sql: "select inbox_meta_intake(:channel_id, :payload::jsonb, :signature)"
+        error: { code: REJECTED, message: Webhook Meta rejeitado ou mal configurado. }
+    mutations: []
+    rate_limit: 600/min
+
+exports:
+  - name: conversations_v1
+    description: Conversas exportáveis para Vendas (contato e empresa).
+    visibility: protected
+    sql: |
+      select c.id, c.channel_id, ch.kind as channel_kind, c.participant_id,
+             p.display_name as participant_name, p.handle as participant_handle,
+             c.kind, c.status, u.name as assignee_name, c.priority,
+             c.last_inbound_at, c.last_outbound_at, c.first_unanswered_at,
+             c.sla_due_at, c.sla_state, c.reply_window_ends_at,
+             c.sales_contact_id, c.sales_account_id, c.sales_opportunity_id,
+             coalesce(c.tags::jsonb, '[]'::jsonb)::json as tags, c.post_ref, c.preview,
+             null::text as sales_contact_name,
+             null::text as sales_account_name,
+             null::text as sales_opportunity_title
+      from conversations c
+      join channels ch on ch.id = c.channel_id and ch.deleted_at is null
+      join participants p on p.id = c.participant_id and p.deleted_at is null
+      left join flutics_users u on u.id = c.assignee
+      where c.deleted_at is null
+      order by c.last_inbound_at desc nulls last, c.id
+    columns:
+      id: uuid
+      channel_id: uuid
+      channel_kind: text
+      participant_id: uuid
+      participant_name: text
+      participant_handle: text
+      kind: text
+      status: text
+      assignee_name: text
+      priority: text
+      last_inbound_at: timestamp
+      last_outbound_at: timestamp
+      first_unanswered_at: timestamp
+      sla_due_at: timestamp
+      sla_state: text
+      reply_window_ends_at: timestamp
+      sales_contact_id: uuid
+      sales_account_id: uuid
+      sales_opportunity_id: uuid
+      tags: json
+      post_ref: text
+      preview: text
+      sales_contact_name: text
+      sales_account_name: text
+      sales_opportunity_title: text
+
+  - name: funnel_threads_v1
+    description: Conversas abertas ou pendentes para o funil do Centro de comando.
+    visibility: protected
+    share_with: [app:command-center]
+    sql: |
+      select id, status from conversations where deleted_at is null and status in ('open', 'pending')
+    columns:
+      id: uuid
+      status: text
+
+  - name: funnel_threads_v2
+    description: Conversas abertas ou pendentes para o funil, com chave estável de pessoa.
+    visibility: protected
+    share_with: [app:command-center]
+    sql: |
+      select c.id, c.status, coalesce(c.sales_contact_id, p.sales_contact_id, c.participant_id) as person_key
+      from conversations c
+      left join participants p on p.id = c.participant_id and p.deleted_at is null
+      where c.deleted_at is null and c.status in ('open', 'pending')
+    columns:
+      id: uuid
+      status: text
+      person_key: uuid

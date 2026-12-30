@@ -79,20 +79,36 @@ const APPS = [
     alt: 'Inventory app showing a three-way match between purchase order, receipt and supplier bill',
   },
   {
-    name: 'Dolibarr Import',
+    name: 'Import',
     title: 'Bring nine entities over from Dolibarr.',
     text: 'Preview CSV mappings for customers, contacts, products, suppliers, quotes, orders, invoices, payments and supplier bills before writing rows.',
     points: ['Dry-run preview with existing records counted', 'Opening stock and idempotent re-imports', 'Row messages by file line'],
     image: '/screens/import.png',
-    alt: 'Dolibarr Import showing the nine entity mappings and a dry-run preview',
+    alt: 'Import app showing the nine entity mappings and a dry-run preview',
   },
   {
-    name: 'Manifest Studio',
-    title: 'Change a field and watch the app update.',
-    text: 'Edit flutics.yaml beside a live preview: add a field directly or apply a quick agent prompt preset and see the table change at once.',
-    points: ['Live YAML manifest editor', 'Agent prompt presets for common changes', 'The same manifest that validates and publishes with the CLI'],
-    image: '/screens/manifest-studio.png',
-    alt: 'Manifest Studio showing the YAML manifest editor and live app preview',
+    name: 'Shipping',
+    title: 'Shipments and delivery on the order.',
+    text: 'Track posted, in-transit and delivered milestones with carrier notes tied to sales orders.',
+    points: ['Shipment list and status timeline', 'Links back to the sales order', 'Demo data in Brazilian Portuguese'],
+    image: '/screens/pipeline.png',
+    alt: 'Shipping app showing shipments and delivery milestones',
+  },
+  {
+    name: 'Production',
+    title: 'Build work tied to demand.',
+    text: 'Work orders, stations and downtime notes follow orders from the Command Center pipeline.',
+    points: ['Work orders with progress', 'Station and downtime visibility', 'Demo data in Brazilian Portuguese'],
+    image: '/screens/command-center.png',
+    alt: 'Production app showing work orders and shop-floor status',
+  },
+  {
+    name: 'Inbox',
+    title: 'Conversations next to the record.',
+    text: 'Channels, participants and SLA-aware threads sit beside the customer or deal they reference.',
+    points: ['Instagram-style demo channel', 'Open, pending and closed conversations', 'Demo data in Brazilian Portuguese'],
+    image: '/screens/workspace.png',
+    alt: 'Inbox app showing customer conversations linked to CRM records',
   },
 ];
 
@@ -211,8 +227,8 @@ export function LandingPage() {
                 </a>
               </nav>
               <p className="hero-note">
-                No account needed for the demo. Alder Light Co. sample data stays in your browser; Home shows KPIs, folders,
-                and Viewer shares like hosted Flutics.
+                No account needed for the demo. Lumina Bronze sample data stays in your browser (pt-BR default, English via
+                the shell locale switch); Home shows KPIs, folders, and Viewer shares like hosted Flutics.
               </p>
             </div>
             <div className="hero-frame">
@@ -220,7 +236,7 @@ export function LandingPage() {
                 src="/screens/workspace.png"
                 width={1600}
                 height={900}
-                alt="Flutics workspace home with the app menu and the Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio apps"
+                alt="Flutics workspace home with the app menu and Business Suite apps including Shipping, Production and Inbox"
               />
             </div>
           </div>
@@ -286,7 +302,7 @@ export function LandingPage() {
             </ul>
             <p className="demo-note">
               Screenshots below are from the browser demo, which includes Command Center, Sales, Billing, Inventory,
-              Dolibarr Import and Manifest Studio. Shipping, Production and Inbox are on hosted Flutics only.
+              Shipping, Production, Inbox and Import (Lumina Bronze, pt-BR).
             </p>
             {APPS.map((app) => (
               <article className="app-row" key={app.name}>
@@ -425,8 +441,7 @@ export function LandingPage() {
               </article>
             </div>
             <p className="demo-note" style={{ marginTop: 20 }}>
-              In the live demo, Manifest Studio edits the Sales manifest with a live preview. Follow the{' '}
-              <Link to="/docs/build-an-app">builder tutorial</Link> or the{' '}
+              Follow the <Link to="/docs/build-an-app">builder tutorial</Link> or the{' '}
               <Link to="/docs/dolibarr-migration">Dolibarr migration guide</Link> to go deeper.
             </p>
           </div>
@@ -473,7 +488,10 @@ export function LandingPage() {
               <li>
                 <a href={DEMO_URL}>
                   <strong>Live demo</strong>
-                  <span>Command Center, Sales, Billing, Inventory, Dolibarr Import and Manifest Studio, running in your browser.</span>
+                  <span>
+                    Command Center, Sales, Billing, Inventory, Shipping, Production, Inbox and Import, running in your
+                    browser.
+                  </span>
                   <em>Open demo</em>
                 </a>
               </li>
@@ -531,7 +549,7 @@ export function LandingPage() {
           <div className="wrap">
             <h2 id="cta-title">See the suite, then bring your team on.</h2>
             <p className="lead">
-              Try Alder Light Co. in the browser, open a workspace on Flutics, migrate from Dolibarr, or plug in Agent
+              Try Lumina Bronze in the browser, open a workspace on Flutics, migrate from Dolibarr, or plug in Agent
               Skills for manifests and MCP — same platform underneath.
             </p>
             <div className="hero-cta">

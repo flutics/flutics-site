@@ -35,7 +35,7 @@ public/              static assets, `_redirects` and `_headers` for Pages SPA ro
 site-output/         build output (not committed): www embeds demo; demo is standalone
 ```
 
-Production hosts: `flutics.com` (marketing + `/demo`), optional `demo.flutics.com` for demo-only build.
+Production hosts: `flutics.com` (marketing + `/demo`). Redirect `demo.flutics.com` to `/demo` at the zone (see README). Refresh vendored shell/apps with `node demo-app/scripts/refresh-demo.mjs`.
 
 ## Build, verify, and preview
 
