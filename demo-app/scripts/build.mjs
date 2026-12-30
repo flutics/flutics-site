@@ -37,7 +37,7 @@ shell = replace(
   shell,
   '<div id="root"></div>',
   `<div class="demo-bar"><a href="/"><img src="/favicon.svg" width="18" height="18" alt="">Flutics demo</a><span id="demo-note" role="status"></span><button id="demo-reset" type="button">Reset demo</button></div>
-    <div id="root"><div class="boot" role="status"><span class="boot-spin" aria-hidden="true"></span><h1>Loading the demo…</h1><p>Setting up a sample company in your browser.</p></div></div>`,
+    <div id="root"><div class="boot" role="status"><span class="boot-spin" aria-hidden="true"></span><h1>Carregando a demo…</h1><p>Preparando a Lumina Bronze no seu navegador.</p></div></div>`,
 );
 writeFileSync(`${out}/index.html`, shell);
 
@@ -62,7 +62,7 @@ for (const app of apps) {
   writeFileSync(
     `${dir}/index.html`,
     `<!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -1,0 +1,226 @@
+manifest: 1
+name: Importação
+slug: import
+version: 0.1.25
+description: Importa exportações CSV do Dolibarr para Vendas, Faturamento e Estoque (clientes, contatos, produtos, armazéns, saldo inicial, fornecedores, propostas, pedidos, faturas, pagamentos, notas de crédito e contas a pagar).
+category: Platform
+color: "#475569"
+toolchain: "2026.10"
+owners: [group:ops-admin]
+groups:
+  - name: ops-admin
+    description: Administração de operações
+agent: all
+
+imports:
+  - sales.upsert_account_v1
+  - sales.upsert_contact_v1
+  - sales.upsert_product_v1
+  - sales.upsert_quote_v1
+  - sales.upsert_order_v1
+  - sales.sales_external_refs_v1
+  - sales.sales_document_refs_v1
+  - billing.upsert_client_v1
+  - billing.upsert_invoice_v1
+  - billing.upsert_payment_v1
+  - billing.upsert_credit_note_v1
+  - billing.billing_external_refs_v1
+  - inventory.upsert_location_v1
+  - inventory.location_import_refs_v1
+  - inventory.import_items_v1
+  - inventory.import_stock_balance_v1
+  - inventory.item_imports_v1
+  - inventory.stock_balance_import_refs_v1
+  - inventory.upsert_supplier_v1
+  - inventory.supplier_external_refs_v1
+  - billing.upsert_bill_v1
+  - billing.bill_external_refs_v1
+
+tables:
+  import_runs:
+    columns:
+      source: { type: text, required: true, max_length: 64 }
+      status: { type: text, required: true, max_length: 16 }
+      summary_json: { type: json, required: true }
+      errors_json: { type: json, required: true }
+    indexes: [[source, status]]
+    hooks:
+      - |
+        create or replace function {schema}.import_delete_run(p_id uuid) returns boolean
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $dr$
+        begin
+          update {schema}.import_runs set deleted_at = now(), updated_at = now() where id = p_id and deleted_at is null;
+          return found;
+        end; $dr$;
+        create or replace function {schema}.import_clear_all_data(p_confirm text) returns jsonb
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $ca$
+        declare n bigint; x bigint;
+        begin
+          if p_confirm is distinct from 'DELETE ALL' then raise exception 'CONFIRM_REQUIRED'; end if;
+          update {schema}.import_runs set deleted_at = now() where deleted_at is null; get diagnostics n = row_count;
+          return jsonb_build_object('deleted', n);
+        end; $ca$;
+    rls:
+      select: "has_group('ops-admin')"
+      insert: "has_group('ops-admin')"
+      update: "has_group('ops-admin')"
+      delete: "false"
+
+queries:
+  - id: import_runs_recent
+    description: Histórico recente de importações.
+    sql: |
+      select id, source, status, summary_json, errors_json, created_at
+      from import_runs where deleted_at is null
+      order by created_at desc, id desc
+      limit coalesce(:limit, 20) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 20, min: 1, max: 100 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 60/min
+
+  - id: sales_refs_page
+    description: Página do mapa de external_ref de Vendas.
+    sql: |
+      select kind, external_ref, id::text as id from sales_external_refs_v1
+      order by external_ref, kind, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: sales_document_refs_page
+    description: Página do mapa de external_ref de propostas e pedidos.
+    sql: |
+      select kind, external_ref, id::text as id from sales_document_refs_v1
+      order by external_ref, kind, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: stock_balance_refs_page
+    description: Página do mapa de external_ref de saldos importados.
+    sql: |
+      select external_ref, id from stock_balance_import_refs_v1
+      order by external_ref, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: location_refs_page
+    description: Página do mapa de código/id de locais de estoque.
+    sql: |
+      select code, id from location_import_refs_v1
+      order by code, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: sales_ref_lookup
+    description: Registros de Vendas por external_ref.
+    sql: |
+      select kind, external_ref, id::text as id from sales_external_refs_v1
+      where external_ref = :external_ref
+      order by kind, id
+    args:
+      external_ref: { type: text, required: true, max_length: 200 }
+    rate_limit: 600/min
+
+  - id: billing_ref_lookup
+    description: Registros de Faturamento por external_ref.
+    sql: |
+      select entity, external_ref, id from billing_external_refs_v1
+      where external_ref = :external_ref
+      order by entity, id
+    args:
+      external_ref: { type: text, required: true, max_length: 200 }
+    rate_limit: 600/min
+
+  - id: billing_refs_page
+    description: Página do mapa de external_ref de Faturamento.
+    sql: |
+      select entity, external_ref, id from billing_external_refs_v1
+      order by external_ref, entity, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: supplier_refs_page
+    description: Página do mapa de external_ref de fornecedores (Estoque).
+    sql: |
+      select external_ref, id from supplier_external_refs_v1
+      order by external_ref, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: bill_refs_page
+    description: Página do mapa de external_ref de contas a pagar.
+    sql: |
+      select external_ref, id from bill_external_refs_v1
+      order by external_ref, id
+      limit coalesce(:limit, 500) offset coalesce(:offset, 0)
+    args:
+      limit: { type: int, optional: true, default: 500, min: 1, max: 500 }
+      offset: { type: int, optional: true, default: 0, min: 0 }
+    rate_limit: 120/min
+
+  - id: item_import_lookup
+    description: Resultado de importação de itens de estoque por id do lote.
+    sql: |
+      select id, mode, imported, updated, skipped, errors from item_imports_v1
+      where id = :import_id
+      order by id
+    args:
+      import_id: { type: uuid, required: true, description: Id do lote de importação. }
+    rate_limit: 120/min
+
+actions:
+  - id: record_import_run
+    description: Grava o resumo de uma importação concluída.
+    kind: insert_data
+    require: ops-admin
+    table: import_runs
+    args:
+      source: { description: Origem (ex. dolibarr). }
+      status: { description: completed ou failed. }
+      summary_json: { description: Resumo em JSON. }
+      errors_json: { description: Erros em JSON. }
+    rate_limit: 60/min
+
+  - id: delete_import_run
+    description: Exclui um registro de importação (job/batch).
+    kind: transaction
+    require: ops-admin
+    agent: { enabled: true, confirm: true }
+    args:
+      run_id: { type: uuid, required: true, description: Id do registro em import_runs. }
+    assertions:
+      - id: deleted
+        sql: "select import_delete_run(:run_id)"
+        error: { code: DELETE_FAILED, message: Registro de importação não encontrado. }
+    rate_limit: 60/min
+
+  - id: clear_all_data
+    description: Apaga irreversivelmente todo o histórico de importação (digite DELETE ALL).
+    kind: transaction
+    require: ops-admin
+    agent: { enabled: true, confirm: true }
+    args:
+      confirm: { type: text, required: true, description: Digite DELETE ALL para confirmar. }
+    assertions:
+      - id: cleared
+        sql: "select (import_clear_all_data(:confirm)->>'deleted') is not null"
+        error: { code: CLEAR_FAILED, message: Confirmação inválida ou falha ao apagar dados. }
+    rate_limit: 2/min

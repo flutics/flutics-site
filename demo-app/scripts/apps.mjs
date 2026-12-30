@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
-export const SLUGS = ['command-center', 'sales-crm', 'billing', 'inventory', 'dolibarr-import', 'manifest-studio'];
-const PUBLISHED = '2026-11-18T15:00:00.000Z';
+export const SLUGS = ['command-center', 'sales', 'billing', 'inventory', 'shipping', 'production', 'inbox', 'import'];
+const PUBLISHED = '2026-12-30T12:00:00.000Z';
 
 export function loadApp(slug) {
   const raw = readFileSync(new URL(`../apps/${slug}/flutics.yaml`, import.meta.url), 'utf8');
@@ -30,7 +30,7 @@ export function loadApp(slug) {
     actions: manifest.actions.length,
     exports: [],
     imports: [],
-    url: `/w/alder/apps/${slug}`,
+    url: `/w/lumina/apps/${slug}`,
     content_path: `/apps/${slug}/`,
     manifest,
     manifest_yaml: raw,

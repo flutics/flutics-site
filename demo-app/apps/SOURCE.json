@@ -1,0 +1,38 @@
+{
+  "repo": "flutics/flutics-apps",
+  "commit": "c0aba36386a60c6e59921844e828db79ae33002f",
+  "apps": {
+    "command-center": {
+      "version": "0.8.6",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "sales": {
+      "version": "0.11.31",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "billing": {
+      "version": "0.8.5",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "inventory": {
+      "version": "0.5.48",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "shipping": {
+      "version": "0.3.11",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "production": {
+      "version": "0.4.18",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "inbox": {
+      "version": "0.9.18",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    },
+    "import": {
+      "version": "0.1.25",
+      "commit": "c0aba36386a60c6e59921844e828db79ae33002f"
+    }
+  }
+}

@@ -1,52 +1,343 @@
 manifest: 1
-name: Command Center
+name: Centro de comando
 slug: command-center
-version: 1.0.0
-description: Pipeline, cash, stock and orders at a glance, with setup tasks.
-category: Operations
-color: "#0e7c66"
+version: 0.8.6
+description: Visão geral da saúde da empresa por área.
+category: Platform
+color: "#234A3A"
 toolchain: "2026.10"
 owners: [group:ops-admin]
+groups:
+  - name: ops-admin
+    description: Administração de operações
+  - name: sales-manager
+    description: Aprovações comerciais e gestão do pipeline
+  - name: finance
+    description: Faturas e pagamentos
+  - name: sales
+    description: Equipe comercial
+  - name: warehouse
+    description: Estoque e expedições
+  - name: purchasing
+    description: Rascunhos de compra e fornecedores
+  - name: exec
+    description: Aprovações executivas
+  - name: production
+    description: Chão de fábrica e ordens de produção
+  - name: purchasing-lead
+    description: Aprovações de compras
+  - name: shipping
+    description: Despacho e entregas
+agent: all
+
+imports:
+  - sales.sales_health_v1
+  - billing.billing_health_v1
+  - inventory.purchasing_health_v1
+  - inventory.inventory_health_v1
+  - production.production_health_v1
+  - shipping.shipping_health_v1
+  - sales.orders_v1
+  - sales.funnel_leads_v2
+  - sales.funnel_opportunities_v1
+  - sales.funnel_requirements_v2
+  - inbox.funnel_threads_v2
+  - billing.funnel_invoiced_v1
+  - inventory.funnel_items_v1
+  - inventory.funnel_reservations_v1
+  - production.order_progress_v1
+  - shipping.order_shipments_v1
 
 tables:
-  onboarding_tasks:
+  settings:
     columns:
-      label: { type: text, required: true, max_length: 160 }
-      hint:  { type: text, max_length: 200 }
-      done:  { type: bool, default: false }
-      seq:   { type: int, default: 0 }
+      singleton: { type: text, required: true, unique: true, default: "main", max_length: 16 }
+      demo_mode: { type: boolean, default: false }
+    hooks:
+      - |
+        -- Reads one imported health export. A missing or not yet granted export (an app that was not
+        -- republished yet) returns an empty row, which the UI shows as "Sem resposta" instead of failing every area.
+        create or replace function {schema}.area_health_of(rel text)
+        returns table (active int, overdue int, due_soon int, updated_at timestamptz)
+        language plpgsql stable as $fn$
+        begin
+          if rel !~ '^[a-z_]+_health_v1$' then raise exception 'unknown health export'; end if;
+          return query execute format('select active::int, overdue::int, due_soon::int, updated_at::timestamptz from %I', rel);
+        exception when undefined_table or insufficient_privilege then
+          return query select null::int, null::int, null::int, null::timestamptz;
+        end $fn$;
+        create or replace function {schema}.command_center_clear_all_data(p_confirm text) returns jsonb
+        language plpgsql security definer set search_path = {schema}, flutics_rt, public as $ca$
+        declare n bigint := 0; x bigint;
+        begin
+          if p_confirm is distinct from 'DELETE ALL' then raise exception 'CONFIRM_REQUIRED'; end if;
+          update {schema}.rules set deleted_at = now() where deleted_at is null; get diagnostics x = row_count; n := n + x;
+          update {schema}.settings set demo_mode = false where singleton = 'main';
+          return jsonb_build_object('deleted', n);
+        end; $ca$;
+    rls:
+      select: "has_group('viewer') or has_group('exec') or has_group('ops-admin')"
+      insert: "has_group('ops-admin')"
+      update: "has_group('ops-admin')"
+      delete: "false"
+
+  rules:
+    columns:
+      scope: { type: enum, values: [central, app, policy], required: true }
+      name: { type: text, required: true, max_length: 120 }
+      subsystem: { type: text, max_length: 16 }
+      app: { type: text, max_length: 48 }
+      description: { type: text, max_length: 400 }
+      warn: { type: int, min: 1, max: 999 }
+      crit: { type: int, min: 1, max: 999 }
+      version: { type: int, default: 1, min: 1 }
+      enabled: { type: boolean, default: true }
+    indexes: [[scope]]
+    hooks:
+      - "create unique index if not exists rules_scope_name_uq on {schema}.rules (scope, name) where deleted_at is null"
+      # Default rules, not demo data: thresholds start at one item, which is how health was judged before they were stored.
+      - |
+        create or replace function {schema}.rules_bump_version() returns trigger language plpgsql as $f$
+        begin
+          if (new.warn, new.crit, new.enabled) is distinct from (old.warn, old.crit, old.enabled) then new.version := old.version + 1; end if;
+          return new;
+        end; $f$;
+        drop trigger if exists trg_rules_bump_version on {schema}.rules;
+        create trigger trg_rules_bump_version before update on {schema}.rules for each row execute function {schema}.rules_bump_version();
+      - |
+        insert into {schema}.rules (scope, name, subsystem, warn, crit, description)
+        select 'central', v.name, v.slug, 1, 1, v.d
+        from (values
+          ('billing', 'Faturamento', 'Faturas em atraso são críticas; a vencer em até 3 dias são atenção.'),
+          ('sales', 'Vendas e atendimento', 'Pedidos confirmados atrasados são críticos; a vencer em até 3 dias são atenção.'),
+          ('inventory', 'Estoque', 'Falta ou ruptura é crítico; estoque baixo é atenção.'),
+          ('purchasing', 'Compras', 'Minutas atrasadas são críticas; a vencer em até 3 dias são atenção.'),
+          ('production', 'Produção', 'Ordens atrasadas são críticas; a vencer em até 3 dias são atenção.'),
+          ('shipping', 'Expedição', 'Remessas atrasadas são críticas; a vencer em até 3 dias são atenção.')
+        ) as v(slug, name, d)
+        on conflict do nothing;
+        update {schema}.rules set deleted_at = now() where scope = 'central' and subsystem in ('marketing','hr','legal') and deleted_at is null;
+        insert into {schema}.rules (scope, name, app, description)
+        values
+          ('app', 'Alerta de estoque', 'Estoque', 'Ruptura, falta ou estoque baixo abrem um alerta com minuta de compra.'),
+          ('app', 'Pedido sem reserva', 'Vendas', 'Pedido confirmado sem reserva de estoque aparece na lista de pendências.'),
+          ('app', 'Ordem por linha produzida', 'Produção', 'Cada linha produzida de um pedido confirmado cria uma ordem de produção.'),
+          ('app', 'Recebível do pedido', 'Faturamento', 'Todo pedido confirmado abre um recebível, liberado quando a entrega termina.'),
+          ('policy', 'Cancelamento de pedido', null, 'Cancelar um pedido libera as reservas, cancela ordens e remessas abertas e anula o recebível.'),
+          ('policy', 'Encerramento de pedido', null, 'O pedido avança para enviado, entregue e encerrado conforme expedição e pagamento.'),
+          ('policy', 'Entrega idempotente', null, 'Cada reação a um evento é segura de repetir: o mesmo evento nunca cria duas ordens, remessas ou recebíveis.')
+        on conflict do nothing;
     rls:
       select: "true"
-      update: "true"
+      insert: "has_group('ops-admin')"
+      update: "has_group('ops-admin')"
+      delete: "false"
 
 queries:
-  - id: dashboard_summary
+  - id: area_health
+    description: Sinais de saúde por área (itens ativos, atrasados e a vencer). visible=false significa sem acesso, não zero.
     sql: |
-      select
-        (select coalesce(sum(amount), 0) from deals where stage not in ('won', 'lost')) as open_pipeline,
-        (select coalesce(sum(amount), 0) from deals where stage = 'won') as won_value,
-        (select coalesce(sum(greatest(i.total - i.paid - coalesce(c.credits, 0), 0)), 0)
-           from invoices i
-           left join (select invoice_id, sum(amount) as credits from credit_notes group by invoice_id) c on c.invoice_id = i.id
-          where i.status <> 'paid') as open_receivables,
-        (select count(*) from items
-          where on_hand <= 0 or on_hand - reserved < 0 or on_hand < min_qty) as stock_alerts,
-        (select count(*) from sales_orders where status not in ('invoiced', 'cancelled')) as open_orders,
-        (select count(*) from quotes where status = 'sent') as quotes_waiting
+      select 'sales' as slug, v.ok as visible, h.active, h.overdue, h.due_soon, h.updated_at
+      from (select has_group('sales') or has_group('sales-manager') or has_group('warehouse') or has_group('purchasing') or has_group('finance') or has_group('viewer') as ok) v
+      left join lateral area_health_of('sales_health_v1') h on v.ok
+      union all
+      select 'billing' as slug, v.ok as visible, h.active, h.overdue, h.due_soon, h.updated_at
+      from (select has_group('finance') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin') as ok) v
+      left join lateral area_health_of('billing_health_v1') h on v.ok
+      union all
+      select 'purchasing' as slug, v.ok as visible, h.active, h.overdue, h.due_soon, h.updated_at
+      from (select has_group('warehouse') or has_group('purchasing') or has_group('purchasing-lead') or has_group('finance') or has_group('ops-admin') or has_group('viewer') as ok) v
+      left join lateral area_health_of('purchasing_health_v1') h on v.ok
+      union all
+      select 'inventory' as slug, v.ok as visible, h.active, h.overdue, h.due_soon, h.updated_at
+      from (select has_group('warehouse') or has_group('purchasing') or has_group('purchasing-lead') or has_group('finance') or has_group('ops-admin') or has_group('viewer') as ok) v
+      left join lateral area_health_of('inventory_health_v1') h on v.ok
+      union all
+      select 'production' as slug, v.ok as visible, h.active, h.overdue, h.due_soon, h.updated_at
+      from (select has_group('production') or has_group('ops-admin') or has_group('exec') or has_group('viewer') as ok) v
+      left join lateral area_health_of('production_health_v1') h on v.ok
+      union all
+      select 'shipping' as slug, v.ok as visible, h.active, h.overdue, h.due_soon, h.updated_at
+      from (select has_group('shipping') or has_group('ops-admin') or has_group('exec') or has_group('viewer') as ok) v
+      left join lateral area_health_of('shipping_health_v1') h on v.ok
+      order by slug
     rate_limit: 60/min
 
-  - id: list_onboarding
+  - id: order_pipeline
+    description: Pedidos confirmados com andamento de produção e expedição. Colunas nulas com *_visible=false significam sem acesso. Vazio se não houver acesso a Vendas.
     sql: |
-      select id, label, hint, done, seq
-      from onboarding_tasks
-      order by seq
+      select o.id, o.number, o.customer, o.status, o.total_minor, o.currency, o.promised_date, o.confirmed_at, o.updated_at, o.payment_hold,
+             v.production as production_visible,
+             case when v.production then coalesce(p.total, 0) end as work_orders,
+             case when v.production then coalesce(p.done, 0) end as work_orders_done,
+             v.shipping as shipping_visible,
+             case when v.shipping then coalesce(s.total, 0) end as shipments,
+             case when v.shipping then coalesce(s.delivered, 0) end as shipments_delivered,
+             s.stage as shipment_stage, s.issue as shipment_issue
+      from orders_v1 o
+      cross join (select has_group('production') or has_group('ops-admin') or has_group('exec') or has_group('viewer') as production,
+                         has_group('shipping') or has_group('ops-admin') or has_group('exec') or has_group('viewer') as shipping) v
+      left join order_progress_v1 p on v.production and p.order_number = o.number
+      left join (
+        select order_number, count(*) as total, count(*) filter (where delivered) as delivered,
+               (array_agg(stage order by updated_at desc, id))[1] as stage,
+               (array_agg(issue order by updated_at desc, id) filter (where issue is not null and not delivered))[1] as issue
+        from order_shipments_v1 group by order_number
+      ) s on v.shipping and s.order_number = o.number
+      where o.status not in ('cancelled', 'draft') and (:status is null or o.status = :status)
+      order by (o.status = 'closed'), o.promised_date nulls last, o.number, o.id
+      limit coalesce(:limit, 50) offset coalesce(:offset, 0)
+    args:
+      status: { type: text, optional: true, max_length: 32, description: Filtrar pelo status do pedido de venda. }
+      limit: { type: int, optional: true, default: 50, min: 1, max: 200, description: Tamanho da página. }
+      offset: { type: int, optional: true, default: 0, min: 0, description: Deslocamento da página. }
+    rate_limit: 60/min
+
+  - id: station_volume
+    description: Volume por estação do funil (oito filas). visible=false significa sem acesso; contagem e valor nulos, nunca zero.
+    sql: |
+      with g as (
+        select has_group('sales') or has_group('sales-manager') or has_group('viewer') as leads_ok,
+               has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin') as threads_ok,
+               has_group('sales') or has_group('sales-manager') or has_group('finance') or has_group('viewer') as opps_ok,
+               has_group('sales') or has_group('sales-manager') or has_group('finance') or has_group('viewer') as orders_ok,
+               has_group('finance') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin') as invoices_ok,
+               has_group('production') or has_group('ops-admin') or has_group('exec') or has_group('viewer') as production_ok,
+               has_group('shipping') or has_group('ops-admin') or has_group('exec') or has_group('viewer') as shipping_ok,
+               has_group('sales') or has_group('sales-manager') or has_group('warehouse') or has_group('purchasing') or has_group('finance') or has_group('viewer') as req_ok,
+               has_group('warehouse') or has_group('purchasing') or has_group('purchasing-lead') or has_group('finance') or has_group('ops-admin') or has_group('viewer') or has_group('sales') or has_group('sales-manager') or has_group('production') as res_ok,
+               has_group('warehouse') or has_group('purchasing') or has_group('purchasing-lead') or has_group('finance') or has_group('ops-admin') or has_group('viewer') or has_group('sales') or has_group('sales-manager') or has_group('production') as items_ok
+      )
+      select 'leads' as station, g.leads_ok as visible,
+             case when g.leads_ok then (select count(*)::int from funnel_leads_v2 where status = 'new') end as count,
+             case when g.leads_ok then (select coalesce(sum(est_value_minor), 0)::bigint from funnel_leads_v2 where status = 'new') end as value_minor,
+             null::int as leads_count, null::int as threads_count, false as alerts_visible from g
+      union all
+      select 'contact', g.leads_ok or g.threads_ok,
+             case when g.leads_ok or g.threads_ok then (
+               select count(distinct u.person_key)::int from (
+                 select l.person_key from funnel_leads_v2 l, g where g.leads_ok and l.status in ('contacted', 'qualified')
+                 union all
+                 select t.person_key from funnel_threads_v2 t, g where g.threads_ok and t.status in ('open', 'pending')
+               ) u
+             ) end,
+             case when g.leads_ok then (select coalesce(sum(est_value_minor), 0)::bigint from funnel_leads_v2 where status in ('contacted', 'qualified')) end,
+             case when g.leads_ok then (select count(*)::int from funnel_leads_v2 where status in ('contacted', 'qualified')) end,
+             case when g.threads_ok then (select count(*)::int from funnel_threads_v2 where status in ('open', 'pending')) end,
+             false from g
+      union all
+      select 'negotiation', g.opps_ok,
+             case when g.opps_ok then (select count(*)::int from funnel_opportunities_v1 where stage not in ('won', 'lost')) end,
+             case when g.opps_ok then (select coalesce(sum(value_minor), 0)::bigint from funnel_opportunities_v1 where stage not in ('won', 'lost')) end,
+             null::int, null::int, false from g
+      union all
+      select 'sold', g.orders_ok,
+             case when g.orders_ok then (select count(*)::int from orders_v1 where status in ('confirmed', 'in_fulfillment')) end,
+             case when g.orders_ok then (select coalesce(sum(total_minor), 0)::bigint from orders_v1 where status in ('confirmed', 'in_fulfillment')) end,
+             null::int, null::int, false from g
+      union all
+      select 'billing', g.orders_ok and g.invoices_ok,
+             case when g.orders_ok and g.invoices_ok then (select count(*)::int from orders_v1 o where o.status not in ('draft', 'cancelled', 'closed') and not exists (select 1 from funnel_invoiced_v1 f where f.order_id = o.id)) end,
+             case when g.orders_ok and g.invoices_ok then (select coalesce(sum(o.total_minor), 0)::bigint from orders_v1 o where o.status not in ('draft', 'cancelled', 'closed') and not exists (select 1 from funnel_invoiced_v1 f where f.order_id = o.id)) end,
+             null::int, null::int, false from g
+      union all
+      select 'production', g.orders_ok and g.production_ok,
+             case when g.orders_ok and g.production_ok then (select count(distinct o.id)::int from orders_v1 o join order_progress_v1 p on p.order_number = o.number where o.status not in ('draft', 'cancelled', 'closed', 'delivered') and p.total > 0 and coalesce(p.done, 0) < p.total) end,
+             case when g.orders_ok and g.production_ok then (select coalesce(sum(o.total_minor), 0)::bigint from orders_v1 o join order_progress_v1 p on p.order_number = o.number where o.status not in ('draft', 'cancelled', 'closed', 'delivered') and p.total > 0 and coalesce(p.done, 0) < p.total) end,
+             null::int, null::int, (g.orders_ok and g.production_ok and g.req_ok and g.res_ok and g.items_ok) from g
+      union all
+      select 'shipping', g.orders_ok and g.shipping_ok,
+             case when g.orders_ok and g.shipping_ok then (select count(distinct o.id)::int from orders_v1 o where o.status not in ('cancelled', 'draft', 'delivered', 'closed') and exists (
+               select 1 from order_shipments_v1 s where s.order_number = o.number and s.stage <> 'cancelada' and not s.delivered)) end,
+             case when g.orders_ok and g.shipping_ok then (select coalesce(sum(o.total_minor), 0)::bigint from orders_v1 o where o.status not in ('cancelled', 'draft', 'delivered', 'closed') and exists (
+               select 1 from order_shipments_v1 s where s.order_number = o.number and s.stage <> 'cancelada' and not s.delivered)) end,
+             null::int, null::int, false from g
+      union all
+      select 'delivered', g.orders_ok,
+             case when g.orders_ok then (select count(*)::int from orders_v1 where status in ('delivered', 'closed')) end,
+             case when g.orders_ok then (select coalesce(sum(total_minor), 0)::bigint from orders_v1 where status in ('delivered', 'closed')) end,
+             null::int, null::int, false from g
+    rate_limit: 60/min
+
+  - id: missing_pieces_alerts
+    description: Peças em falta nos pedidos em produção. Só responde quando alerts_visible do funil de estações permitir.
+    sql: |
+      with g as (
+        select (has_group('sales') or has_group('sales-manager') or has_group('finance') or has_group('viewer')) as orders_ok,
+               (has_group('production') or has_group('ops-admin') or has_group('exec') or has_group('viewer')) as production_ok,
+               (has_group('sales') or has_group('sales-manager') or has_group('warehouse') or has_group('purchasing') or has_group('finance') or has_group('viewer')) as req_ok,
+               (has_group('warehouse') or has_group('purchasing') or has_group('purchasing-lead') or has_group('finance') or has_group('ops-admin') or has_group('viewer') or has_group('sales') or has_group('sales-manager') or has_group('production')) as res_ok,
+               (has_group('warehouse') or has_group('purchasing') or has_group('purchasing-lead') or has_group('finance') or has_group('ops-admin') or has_group('viewer') or has_group('sales') or has_group('sales-manager') or has_group('production')) as items_ok
+      ),
+      vis as (select orders_ok and production_ok and req_ok and res_ok and items_ok as alerts_ok from g),
+      prod_orders as (
+        select o.id, o.number, o.customer
+        from orders_v1 o
+        join order_progress_v1 p on p.order_number = o.number and p.total > 0 and coalesce(p.done, 0) < p.total
+        cross join vis v
+        where v.alerts_ok and o.status not in ('draft', 'cancelled', 'closed', 'delivered')
+      ),
+      open_req as (
+        select r.order_id, r.order_line_id, r.item_id, sum(r.qty_open) as qty_open, sum(r.qty_required) as qty_required
+        from funnel_requirements_v2 r
+        join prod_orders po on po.id = r.order_id
+        group by r.order_id, r.order_line_id, r.item_id
+      ),
+      reserved as (
+        select sales_order_line_id, item_id, sum(qty) as qty from funnel_reservations_v1 group by sales_order_line_id, item_id
+      ),
+      shorts as (
+        select r.order_id, r.item_id, sum(least(r.qty_open, greatest(r.qty_required - coalesce(rv.qty, 0), 0))) as short_qty
+        from open_req r
+        left join reserved rv on rv.sales_order_line_id = r.order_line_id and rv.item_id = r.item_id
+        group by r.order_id, r.item_id
+        having sum(least(r.qty_open, greatest(r.qty_required - coalesce(rv.qty, 0), 0))) > 0
+      )
+      select po.id as order_id, po.number as order_number, po.customer, s.item_id, i.sku, i.name as item_name, i.uom, s.short_qty
+      from shorts s
+      join prod_orders po on po.id = s.order_id
+      join funnel_items_v1 i on i.id = s.item_id
+      cross join vis v
+      where v.alerts_ok
+      order by po.number, i.sku
+      limit 500
+    rate_limit: 60/min
+
+  - id: rules
+    description: Regras e políticas do Centro de comando (limites de saúde por área e regras dos aplicativos).
+    sql: |
+      select id, scope, name, subsystem, app, description, warn, crit, version, enabled
+      from rules where deleted_at is null
+      order by scope, name, id
+    rate_limit: 60/min
+
+  - id: can_edit_rules
+    description: Informa se a pessoa pode ajustar as regras (ops-admin).
+    sql: select has_group('ops-admin') as admin
     rate_limit: 60/min
 
 actions:
-  - id: set_onboarding_step
+  - id: save_rule
+    description: Ajusta os limites de uma regra (atenção e crítico, em itens) ou a liga e desliga. Cada mudança sobe a versão.
     kind: merge_data
-    table: onboarding_tasks
+    require: ops-admin
+    table: rules
     args:
-      id:   {}
-      done: { optional: true }
+      id: { description: Id da regra. }
+      warn: { optional: true, description: Itens a vencer que levam a atenção. }
+      crit: { optional: true, description: Itens em atraso que levam a crítico. }
+      enabled: { optional: true, description: Liga ou desliga a regra. }
     rate_limit: 60/min
+
+  - id: clear_all_data
+    description: Apaga irreversivelmente todas as regras do Centro de comando (digite DELETE ALL).
+    kind: transaction
+    require: ops-admin
+    agent: { enabled: true, confirm: true }
+    args:
+      confirm: { type: text, required: true, description: Digite DELETE ALL para confirmar. }
+    assertions:
+      - id: cleared
+        sql: "select (command_center_clear_all_data(:confirm)->>'deleted') is not null"
+        error: { code: CLEAR_FAILED, message: Confirmação inválida ou falha ao apagar dados. }
+    rate_limit: 2/min

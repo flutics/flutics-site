@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build && node ../scripts/serve.mjs ../site-output/demo 5174",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build-fixture-store.mjs && node scripts/build.mjs",
     "test": "node --test test/backend.test.ts"
   },
   "dependencies": {
