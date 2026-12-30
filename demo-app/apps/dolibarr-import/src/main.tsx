@@ -72,7 +72,7 @@ export default function DolibarrImport() {
         <Tag color="gold">Dolibarr (CSV)</Tag>
       </Space>
       <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 14 }}>
-        Nine Dolibarr entity CSVs in import order. Opening stock (Estoque inicial) follows products.
+        Nine Dolibarr entity CSVs in import order. Opening stock follows products.
       </Typography.Text>
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>

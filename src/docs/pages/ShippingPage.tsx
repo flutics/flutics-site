@@ -5,7 +5,7 @@ import { usePageMeta } from '../usePageMeta';
 export function ShippingPage() {
   usePageMeta(
     'Shipping — Flutics docs',
-    'Shipments, deliveries, and carriers in the Flutics Shipping app (Expedição).',
+    'Shipments, deliveries, and carriers in the Flutics Shipping app.',
     '/docs/suite/shipping',
   );
 
@@ -13,7 +13,7 @@ export function ShippingPage() {
     <article className="docs-prose">
       <h1>Shipping</h1>
       <p className="docs-lead">
-        The <strong>Expedição</strong> app plans outbound logistics: shipment boards, carrier tracking, dock departures, and
+        The <strong>Shipping</strong> app plans outbound logistics: shipment boards, carrier tracking, dock departures, and
         delivery confirmation. Sales order status updates when shipments dispatch or deliver.
       </p>
 
@@ -28,27 +28,27 @@ export function ShippingPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Visão geral</td>
+              <td>Overview</td>
               <td>Dock board, KPIs, carrier on-time charts</td>
             </tr>
             <tr>
-              <td>Remessas</td>
+              <td>Shipments</td>
               <td>Shipment board and list; create and stage moves</td>
             </tr>
             <tr>
-              <td>Entregas</td>
+              <td>Deliveries</td>
               <td>Delivery confirmation and exceptions</td>
             </tr>
             <tr>
-              <td>Análises</td>
+              <td>Analytics</td>
               <td>Flow, freight, and carrier performance</td>
             </tr>
             <tr>
-              <td>Personalizar</td>
+              <td>Customize</td>
               <td>Board stages and layout</td>
             </tr>
             <tr>
-              <td>Automações</td>
+              <td>Automations</td>
               <td>Published shipment events and subscriptions</td>
             </tr>
           </tbody>
@@ -58,7 +58,7 @@ export function ShippingPage() {
       <h2 id="shipments">Create and stage a shipment</h2>
       <ol>
         <li>
-          Open <strong>Remessas</strong> and create a <strong>Nova remessa</strong> (or use intake flows wired to your
+          Open <strong>Shipments</strong> and create a <strong>New shipment</strong> (or use intake flows wired to your
           process).
         </li>
         <li>
@@ -81,15 +81,14 @@ export function ShippingPage() {
       <h2 id="gates">Payment gates</h2>
       <p>
         When Sales holds an order for payment, <code>sales.order_gate_changed.v1</code> sets shipping to{' '}
-        <strong>held</strong> or <strong>open</strong> through <code>apply_order_gate_v1</code> so remessas do not advance
+        <strong>held</strong> or <strong>open</strong> through <code>apply_order_gate_v1</code> so shipments do not advance
         until finance releases them.
       </p>
 
       <h2 id="overview">Overview widgets</h2>
       <p>
-        <strong>Painel de saídas</strong> shows upcoming dock pickups. <strong>Indicadores</strong> summarize dispatches in
-        transit, on-time rate, and freight. Open <strong>Ocorrências abertas</strong> from the overview when a shipment needs
-        action.
+        <strong>Outbound board</strong> shows upcoming dock pickups. <strong>KPIs</strong> summarize dispatches in transit,
+        on-time rate, and freight. Open <strong>Open issues</strong> from the overview when a shipment needs action.
       </p>
 
       <h2 id="related">Related</h2>

@@ -5,7 +5,7 @@ import { usePageMeta } from '../usePageMeta';
 export function ProductionPage() {
   usePageMeta(
     'Production — Flutics docs',
-    'Work orders, BOMs, and shop-floor boards in the Flutics Production app (Produção).',
+    'Work orders, BOMs, and shop-floor boards in the Flutics Production app.',
     '/docs/suite/production',
   );
 
@@ -13,7 +13,7 @@ export function ProductionPage() {
     <article className="docs-prose">
       <h1>Production</h1>
       <p className="docs-lead">
-        The <strong>Produção</strong> app plans and tracks manufacturing: registered BOMs, work orders on a board, shop-floor
+        The <strong>Production</strong> app plans and tracks manufacturing: registered BOMs, work orders on a board, shop-floor
         stations, and cost snapshots. Sales creates work orders through events when lines are make-to-order.
       </p>
 
@@ -28,27 +28,27 @@ export function ProductionPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Visão geral</td>
+              <td>Overview</td>
               <td>Floor view, KPIs, risk orders (widgets configurable)</td>
             </tr>
             <tr>
-              <td>Estações</td>
+              <td>Stations</td>
               <td>Station status and throughput (Command Center also reads stations)</td>
             </tr>
             <tr>
-              <td>Ordens</td>
+              <td>Work orders</td>
               <td>Work order board and list</td>
             </tr>
             <tr>
-              <td>Análises</td>
+              <td>Analytics</td>
               <td>Scrap, downtime, output charts</td>
             </tr>
             <tr>
-              <td>Personalizar</td>
+              <td>Customize</td>
               <td>Board stages, fields, and widgets</td>
             </tr>
             <tr>
-              <td>Automações</td>
+              <td>Automations</td>
               <td>Event subscriptions for Production</td>
             </tr>
           </tbody>
@@ -57,7 +57,7 @@ export function ProductionPage() {
 
       <h2 id="bom">Lists of materials (BOM)</h2>
       <p>
-        Production maintains <strong>listas de materiais</strong> (BOMs) with a product, batch yield, and components. Sales
+        Production maintains <strong>bills of materials</strong> (BOMs) with a product, batch yield, and components. Sales
         products can still carry a sales-side BOM for quoting; Production BOMs drive shop-floor material lists and costing.
       </p>
       <ol>
@@ -74,7 +74,7 @@ export function ProductionPage() {
           <code>create_for_line_v1</code> (see <Link to="/docs/suite/automations">Automations</Link>).
         </li>
         <li>
-          On <strong>Ordens</strong>, move cards across board stages (for example production and inspection). Complete with the
+          On <strong>Work orders</strong>, move cards across board stages (for example production and inspection). Complete with the
           app&apos;s complete action to freeze cost.
         </li>
         <li>
@@ -86,8 +86,8 @@ export function ProductionPage() {
 
       <h2 id="floor">Shop floor</h2>
       <p>
-        <strong>Chão de fábrica</strong> on <strong>Visão geral</strong> shows stations and orders in progress.{' '}
-        <strong>Estações</strong> lists each station&apos;s running or stopped state for supervisors.
+        <strong>Shop floor</strong> on <strong>Overview</strong> shows stations and orders in progress.{' '}
+        <strong>Stations</strong> lists each station&apos;s running or stopped state for supervisors.
       </p>
 
       <h2 id="related">Related</h2>

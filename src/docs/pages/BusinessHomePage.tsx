@@ -74,7 +74,7 @@ export function BusinessHomePage() {
       </ul>
       <p>
         Operating metrics (pipeline, receivables, stock alerts) live inside suite apps—especially{' '}
-        <strong>Command Center</strong> on <strong>Visão geral</strong>, which reads health exports from Sales, Billing,
+        <strong>Command Center</strong> on <strong>Overview</strong>, which reads health exports from Sales, Billing,
         Inventory, Production, and Shipping.
       </p>
 

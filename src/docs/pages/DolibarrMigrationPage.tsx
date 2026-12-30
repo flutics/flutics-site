@@ -14,7 +14,7 @@ export function DolibarrMigrationPage() {
     <article className="docs-prose">
       <h1>Migrating from Dolibarr</h1>
       <p className="docs-lead">
-        The Import app (Importação) loads Dolibarr CSV exports into Sales, Inventory, and Billing. It supports nine entity
+        The Import app loads Dolibarr CSV exports into Sales, Inventory, and Billing. It supports nine entity
         CSVs plus an opening-stock file, validates every row against the current workspace before writing, and keys records
         by Dolibarr external references so re-importing updates instead of duplicating.
       </p>
@@ -38,7 +38,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>1</td>
               <td>
-                Clientes <code>customers</code>
+                Customers <code>customers</code>
               </td>
               <td>Sales accounts and Billing clients</td>
               <td>
@@ -49,7 +49,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>2</td>
               <td>
-                Contatos <code>contacts</code>
+                Contacts <code>contacts</code>
               </td>
               <td>Sales contacts</td>
               <td>
@@ -60,7 +60,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>3</td>
               <td>
-                Produtos <code>products</code>
+                Products <code>products</code>
               </td>
               <td>Sales products and Inventory items</td>
               <td>
@@ -71,7 +71,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>4</td>
               <td>
-                Estoque inicial <code>stockBalances</code>
+                Opening stock <code>stockBalances</code>
               </td>
               <td>Inventory opening stock</td>
               <td>
@@ -82,7 +82,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>5</td>
               <td>
-                Fornecedores <code>suppliers</code>
+                Suppliers <code>suppliers</code>
               </td>
               <td>Inventory suppliers</td>
               <td>
@@ -92,7 +92,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>6</td>
               <td>
-                Propostas <code>quotes</code>
+                Quotes <code>quotes</code>
               </td>
               <td>Sales quotes</td>
               <td>
@@ -103,7 +103,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>7</td>
               <td>
-                Pedidos <code>orders</code>
+                Orders <code>orders</code>
               </td>
               <td>Sales orders</td>
               <td>
@@ -114,7 +114,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>8</td>
               <td>
-                Faturas <code>invoices</code>
+                Invoices <code>invoices</code>
               </td>
               <td>Billing invoices</td>
               <td>
@@ -125,7 +125,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>9</td>
               <td>
-                Pagamentos <code>payments</code>
+                Payments <code>payments</code>
               </td>
               <td>Billing payments</td>
               <td>
@@ -136,7 +136,7 @@ export function DolibarrMigrationPage() {
             <tr>
               <td>10</td>
               <td>
-                Contas a pagar <code>supplierBills</code>
+                Supplier bills <code>supplierBills</code>
               </td>
               <td>Billing supplier bills</td>
               <td>
@@ -151,11 +151,11 @@ export function DolibarrMigrationPage() {
       <h2 id="exporting">1. Export CSVs from Dolibarr</h2>
       <p>
         Export each module list from Dolibarr. The built-in templates below are also downloadable from the Import app with{' '}
-        <em>Baixar modelo CSV</em> when the <code>Dolibarr (CSV)</code> preset is selected; each contains one sample body row.
-        Headers are matched without accents or case, and Portuguese, English, and French Dolibarr names are recognized.
+        <em>Download CSV template</em> when the <code>Dolibarr (CSV)</code> preset is selected; each contains one sample body
+        row. Headers are matched without accents or case, and Portuguese, English, and French Dolibarr names are recognized.
       </p>
-      <CodeBlock label="Example CSV (clientes)">
-        {`Id;Nome;Código de Cliente;Phone;E-mail
+      <CodeBlock label="Example CSV (customers)">
+        {`Id;Name;Customer code;Phone;Email
 101;Comercial Aurora Ltda;CLI-AUR;1133334444;compras@aurora.example`}
       </CodeBlock>
       <div className="docs-table-wrap">
@@ -173,8 +173,7 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  Id;Name;Nome alternativo;Código de Cliente;Endereço;CEP;Município;Estado/Província;Country;Código do
-                  país;Phone;E-mail;ID profissional 1
+                  Id;Name;Alias;Customer code;Address;Zip;Town;State/Province;Country;Country code;Phone;Email;Prof ID 1
                 </code>
               </td>
             </tr>
@@ -183,9 +182,7 @@ export function DolibarrMigrationPage() {
                 <code>contacts</code>
               </td>
               <td>
-                <code>
-                  ID do contato;Sobrenome;Primeiro nome;Cargo;EMail;Phone;Mobile;ID da empresa;Company name
-                </code>
+                <code>Contact ID;Last name;First name;Job position;Email;Phone;Mobile;Company ID;Company name</code>
               </td>
             </tr>
             <tr>
@@ -193,7 +190,7 @@ export function DolibarrMigrationPage() {
                 <code>products</code>
               </td>
               <td>
-                <code>Id;Ref.;Label;Type;Preço Unit. (liq.);Preço Unit. Total</code>
+                <code>Id;Ref.;Label;Type;Unit price (excl.);Unit price (excl. tax)</code>
               </td>
             </tr>
             <tr>
@@ -201,7 +198,7 @@ export function DolibarrMigrationPage() {
                 <code>stockBalances</code>
               </td>
               <td>
-                <code>Ref.;SKU;Quantidade;Armazém;Custo</code>
+                <code>Ref.;SKU;Quantity;Warehouse;Cost</code>
               </td>
             </tr>
             <tr>
@@ -209,7 +206,7 @@ export function DolibarrMigrationPage() {
                 <code>suppliers</code>
               </td>
               <td>
-                <code>Id;Nome;Código de fornecedor;Phone;E-mail;ID profissional 1;Estado;Condições de pagamento</code>
+                <code>Id;Name;Supplier code;Phone;Email;Prof ID 1;Status;Payment terms</code>
               </td>
             </tr>
             <tr>
@@ -218,8 +215,7 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  Ref. proposta;Company name;Status;Data proposta;Data de validade;Ref. produto;Quantidade;Preço Unit.
-                  (liq.)
+                  Ref.;Company name;Status;Quote date;Valid until;Product ref;Quantity;Unit price (excl.)
                 </code>
               </td>
             </tr>
@@ -229,7 +225,7 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  Ref. pedido;Company name;Ref. proposta;Status;Data de entrega;Ref. produto;Quantidade;Preço Unit. (liq.)
+                  Ref.;Company name;Quote ref;Status;Delivery date;Product ref;Quantity;Unit price (excl.)
                 </code>
               </td>
             </tr>
@@ -239,8 +235,8 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  ID da empresa;Company name;ID fatura;Ref. fatura;Invoice date;Data Vencimento;Total (sem imposto);Total;Total
-                  do ICMS;Pago completamente;Status da fatura
+                  Company ID;Company name;Invoice ID;Invoice ref.;Invoice date;Due date;Total (excl. tax);Total;Total
+                  tax;Paid completely;Invoice status
                 </code>
               </td>
             </tr>
@@ -250,9 +246,9 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  ID da empresa;Company name;ID fatura;Ref. fatura;Total;Paid completely;Status da fatura;ID pagamento;Ref.
-                  do pagamento;Valor Pagamento;Valor do pagamento distribuído na fatura;Date of payment;Forma de pagamento
-                  (etiqueta)
+                  Company ID;Company name;Invoice ID;Invoice ref.;Total;Paid completely;Invoice status;Payment
+                  ID;Payment ref.;Payment amount;Payment amount distributed on invoice;Date of payment;Payment method
+                  label
                 </code>
               </td>
             </tr>
@@ -262,8 +258,8 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  Id;Ref. fatura fornecedor;Fornecedor;Invoice number;Invoice date;Data Vencimento;Total;Pago
-                  completamente;Status
+                  Id;Supplier invoice number;Company name;Invoice number;Invoice date;Due date;Total;Paid
+                  completely;Status
                 </code>
               </td>
             </tr>
@@ -281,8 +277,8 @@ export function DolibarrMigrationPage() {
           doubled quotes or line breaks are supported. A trailing empty column is ignored.
         </li>
         <li>
-          <strong>Manual mapping:</strong> after <em>Analisar arquivos</em>, open the mapping panel for any entity to remap a
-          field to a different CSV column. <code>CSV genérico</code> expects snake_case field names.
+          <strong>Manual mapping:</strong> after <em>Analyze files</em>, open the mapping panel for any entity to remap a
+          field to a different CSV column. <code>Generic CSV</code> expects snake_case field names.
         </li>
         <li>
           <strong>Dates:</strong> <code>DD/MM/YYYY</code> (Brazilian) and ISO <code>YYYY-MM-DD</code> are accepted, with an
@@ -299,19 +295,19 @@ export function DolibarrMigrationPage() {
       <h2 id="run">2. Preview, import, and re-import safely</h2>
       <ol>
         <li>
-          Open <strong>Importação</strong>, keep the <code>Dolibarr (CSV)</code> preset, and add files or pasted CSV text
-          per entity in the order above.
+          Open <strong>Import</strong>, keep the <code>Dolibarr (CSV)</code> preset, and add files or pasted CSV text per
+          entity in the order above.
         </li>
         <li>
-          Click <em>Analisar arquivos</em>. This is the dry run: nothing is written. It loads existing external references
-          from Sales, Inventory, and Billing, classifies each row as new or existing, and shows counts plus row messages by
-          file line. Errors block only their own row; valid rows stay importable.
+          Click <em>Analyze files</em>. This is the dry run: nothing is written. It loads existing external references from
+          Sales, Inventory, and Billing, classifies each row as new or existing, and shows counts plus row messages by file
+          line. Errors block only their own row; valid rows stay importable.
         </li>
         <li>
-          Click <em>Importar registros válidos</em> (or <em>Importar</em>) and confirm. The result shows created, updated,
-          skipped (rows rejected during preview), and failed counts, plus Inventory item counts and errors. Use{' '}
-          <em>Exportar erros (CSV)</em> to download the error list. Recent runs appear under <em>Histórico recente</em>;
-          a run is marked <code>completed</code> only when there are no failed or skipped rows or item failures.
+          Click <em>Import valid rows</em> (or <em>Import</em>) and confirm. The result shows created, updated, skipped (rows
+          rejected during preview), and failed counts, plus Inventory item counts and errors. Use{' '}
+          <em>Export errors (CSV)</em> to download the error list. Recent runs appear under <em>Recent history</em>; a run is
+          marked <code>completed</code> only when there are no failed or skipped rows or item failures.
         </li>
         <li>
           Re-run freely: each row gets a stable reference <code>dolibarr:&lt;namespace&gt;:&lt;key&gt;</code> derived from
@@ -334,15 +330,15 @@ export function DolibarrMigrationPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Sales (Vendas)</td>
+              <td>Sales</td>
               <td>Companies, contacts, products, quotes, and orders from steps 1, 2, 3, 6, and 7. Orders show their source quote when provided.</td>
             </tr>
             <tr>
-              <td>Inventory (Estoque)</td>
+              <td>Inventory</td>
               <td>Items created from products, opening stock movements/balances, and suppliers from steps 3, 4, and 5.</td>
             </tr>
             <tr>
-              <td>Billing (Faturamento)</td>
+              <td>Billing</td>
               <td>Clients, invoices, payments, and supplier bills from steps 1, 8, 9, and 10, with paid states and dates.</td>
             </tr>
           </tbody>
@@ -350,7 +346,7 @@ export function DolibarrMigrationPage() {
       </div>
       <p>
         To confirm idempotency, analyze the same files again: previously imported rows should be counted as{' '}
-        <em>Atualizar</em>/existing with zero new rows for unchanged data. History summaries and the exported error CSV are
+        <em>Update</em>/existing with zero new rows for unchanged data. History summaries and the exported error CSV are
         available from the same screen.
       </p>
 
@@ -366,7 +362,7 @@ export function DolibarrMigrationPage() {
           <tbody>
             <tr>
               <td>
-                <code>Aspas não fechadas</code>
+                <code>Unclosed quote</code>
               </td>
               <td>
                 A quoted cell opened on the reported line and never closed, so the rest of the file was read as one field.
@@ -375,7 +371,7 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Chave duplicada no arquivo</code> / <code>Chave duplicada com dados diferentes</code>
+                <code>Duplicate key in file</code> / <code>Duplicate key with different data</code>
               </td>
               <td>
                 The same stable key appears twice with conflicting values. Identical duplicates are merged; keep one
@@ -384,8 +380,8 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Cliente não encontrado</code>, <code>Empresa não encontrada</code>,{' '}
-                <code>Proposta de origem não encontrada</code>, <code>Fatura não encontrada</code>
+                <code>Customer not found</code>, <code>Company not found</code>,{' '}
+                <code>Source quote not found</code>, <code>Invoice not found</code>
               </td>
               <td>
                 A reference points to a row that is missing or not imported yet. Import customers, contacts, products,
@@ -394,7 +390,8 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Valor inválido</code> / <code>Valor vazio</code> / <code>Total negativo (nota de crédito não suportada)</code>
+                <code>Invalid value</code> / <code>Empty value</code> /{' '}
+                <code>Negative total (credit notes not supported)</code>
               </td>
               <td>
                 Use <code>1.234,56</code> or <code>1234.56</code> and map the gross total column (for invoices, usually{' '}
@@ -403,7 +400,7 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Formato de data não reconhecido</code> / <code>Data inválida</code>
+                <code>Unrecognized date format</code> / <code>Invalid date</code>
               </td>
               <td>
                 Use <code>DD/MM/YYYY</code> or ISO <code>YYYY-MM-DD</code> and check impossible dates such as 31/02.
@@ -411,8 +408,8 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Status não reconhecido</code> / <code>Rascunho não suportado</code> /{' '}
-                <code>Conta cancelada não suportada</code>
+                <code>Unrecognized status</code> / <code>Draft not supported</code> /{' '}
+                <code>Cancelled bill not supported</code>
               </td>
               <td>
                 Dolibarr status labels/numbers are mapped for quotes, orders, invoices, suppliers, and supplier bills.
@@ -421,7 +418,7 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Pagamento em fatura rascunho</code>
+                <code>Payment on draft invoice</code>
               </td>
               <td>
                 A payment row targets an invoice with draft status. Validate/issue the invoice first, or remove the payment
@@ -430,8 +427,8 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Saldo inicial: importação rejeitada</code> /{' '}
-                <code>saldo já importado com outra quantidade</code>
+                <code>Opening stock: import rejected</code> /{' '}
+                <code>balance already imported with a different quantity</code>
               </td>
               <td>
                 The opening-stock reference already exists with different item, location, or quantity. Keep the existing
@@ -441,7 +438,7 @@ export function DolibarrMigrationPage() {
             </tr>
             <tr>
               <td>
-                <code>Estoque: …</code> errors after products import
+                <code>Inventory: …</code> errors after products import
               </td>
               <td>
                 Sales products were saved, but the Inventory item batch failed or reported row errors. Fix the listed rows
