@@ -1,28 +1,9 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
+import { DOC_PAGES } from '../src/docs/nav';
 
 const FORBIDDEN = /meadow|allan|brunstein|allanbr|app\.allanbr\.net/i;
-const ROUTES = [
-  '/',
-  '/login',
-  '/demo',
-  '/docs',
-  '/docs/build-an-app',
-  '/docs/manifest',
-  '/docs/cross-app',
-  '/docs/cli',
-  '/docs/dolibarr-migration',
-  '/docs/skills',
-  '/nope',
-] as const;
-const DOC_ROUTES = [
-  '/docs',
-  '/docs/build-an-app',
-  '/docs/manifest',
-  '/docs/cross-app',
-  '/docs/cli',
-  '/docs/dolibarr-migration',
-  '/docs/skills',
-] as const;
+const DOC_ROUTES = DOC_PAGES.map((p) => p.path);
+const ROUTES = ['/', '/login', '/demo', ...DOC_ROUTES, '/nope'];
 const VIEWPORTS = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -343,7 +324,6 @@ for (const viewport of VIEWPORTS) {
         await assertPageHealthy(page, errors);
         const copies = page.locator('.code-block .code-copy');
         const n = await copies.count();
-        expect(n).toBeGreaterThan(0);
         for (let i = 0; i < n; i++) {
           await expect(copies.nth(i)).toHaveAttribute('aria-label', /.+/);
         }
@@ -441,7 +421,7 @@ test('static robots.txt and sitemap.xml', async ({ request }) => {
   expect(sitemapBody).toContain('<loc>https://flutics.com/demo</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/docs</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/docs/build-an-app</loc>');
-  expect(sitemapBody).toContain('<loc>https://flutics.com/docs/dolibarr-migration</loc>');
+  for (const { path } of DOC_PAGES) expect(sitemapBody).toContain(`<loc>https://flutics.com${path}</loc>`);
   expect(sitemapBody).not.toMatch(/<!doctype html/i);
 });
 

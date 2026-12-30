@@ -36,6 +36,15 @@
   gap: 4px;
 }
 
+.docs-side-title {
+  margin: 14px 12px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .docs-side-list a {
   display: block;
   padding: 8px 12px;
@@ -76,7 +85,7 @@
   display: none;
 }
 
-.docs-sidebar-mobile .docs-side-list {
+.docs-sidebar-mobile > div {
   padding: 0 8px 12px;
 }
 
@@ -257,4 +266,12 @@
     gap: 4px;
     padding: 8px 0 16px;
   }
+}
+.docs-shot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }

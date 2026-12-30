@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CORE_REPO_URL } from '../../config';
+import { CORE_REPO_URL, DEMO_URL } from '../../config';
 import { CodeBlock } from '../CodeBlock';
 import { DocPager } from '../DocPager';
 import { usePageMeta } from '../usePageMeta';
@@ -19,6 +19,25 @@ export function OverviewPage() {
         component. There is no server code in the app: the platform migrates the schema, runs queries as the signed-in user
         under row-level security, and serves the bundle in a sandboxed iframe. Data access is only through <code>@flutics/sdk</code>.
       </p>
+
+      <h2 id="where-to-go">Where to go</h2>
+      <ul>
+        <li>
+          <Link to="/docs/suite">Use the Business Suite</Link> — Sales, inventory, billing, production, shipping, and
+          day-to-day workflows in the reference apps.
+        </li>
+        <li>
+          <Link to="/docs/admin/users-and-roles">Administer</Link> — users, groups, sharing, SSO, email, and security
+          settings.
+        </li>
+        <li>
+          <Link to="/docs/build-an-app">Build on Flutics</Link> — manifests, cross-app contracts, CLI publish, and agent
+          skills.
+        </li>
+        <li>
+          <a href={DEMO_URL}>Try the demo</a> — open the hosted Business Suite without installing anything.
+        </li>
+      </ul>
 
       <h2 id="layout">App layout</h2>
       <CodeBlock label="my-app/">

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Brand } from '../brand/Logo';
 import { CORE_REPO_URL, DEMO_URL } from '../config';
-import { DOC_PAGES } from './nav';
+import { DOC_SECTIONS } from './nav';
 import './docs.css';
 
 export function DocsLayout() {
@@ -83,39 +83,40 @@ export function DocsLayout() {
         <nav className="docs-sidebar" aria-label="Documentation">
           <details className="docs-sidebar-mobile">
             <summary>On this site</summary>
-            <ul className="docs-side-list">
-              {DOC_PAGES.map((p) => (
-                <li key={p.path}>
-                  <NavLink
-                    to={p.path}
-                    end={p.path === '/docs'}
-                    className={({ isActive }) => (isActive ? 'active' : undefined)}
-                    onClick={() => setOpen(false)}
-                  >
-                    {p.navLabel}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+            <SideSections onNavigate={() => setOpen(false)} />
           </details>
-          <ul className="docs-side-list docs-side-desktop">
-            {DOC_PAGES.map((p) => (
-              <li key={p.path}>
-                <NavLink
-                  to={p.path}
-                  end={p.path === '/docs'}
-                  className={({ isActive }) => (isActive ? 'active' : undefined)}
-                >
-                  {p.navLabel}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          <SideSections className="docs-side-desktop" />
         </nav>
         <main id="docs-main" className="docs-main">
           <Outlet />
         </main>
       </div>
     </>
+  );
+}
+
+function SideSections({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
+  return (
+    <div className={className}>
+      {DOC_SECTIONS.map((s) => (
+        <section key={s.title}>
+          <h2 className="docs-side-title">{s.title}</h2>
+          <ul className="docs-side-list">
+            {s.pages.map((p) => (
+              <li key={p.path}>
+                <NavLink
+                  to={p.path}
+                  end
+                  className={({ isActive }) => (isActive ? 'active' : undefined)}
+                  onClick={onNavigate}
+                >
+                  {p.navLabel}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
