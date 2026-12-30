@@ -148,7 +148,7 @@ export default function DolibarrImport() {
         </section>
       )}
 
-      <Typography.Title level={5} style={{ marginTop: 22 }}>Recent imports</Typography.Title>
+      <Typography.Title level={5} style={{ marginTop: 22 }}>Recent history</Typography.Title>
       <Table<Run>
         rowKey="id"
         loading={runsQ.loading}

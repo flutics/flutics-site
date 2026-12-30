@@ -156,7 +156,7 @@ export function DolibarrMigrationPage() {
       </p>
       <CodeBlock label="Example CSV (customers)">
         {`Id;Name;Customer code;Phone;Email
-101;Comercial Aurora Ltda;CLI-AUR;1133334444;compras@aurora.example`}
+101;Aurora Trading Ltd;CLI-AUR;1133334444;purchasing@aurora.example`}
       </CodeBlock>
       <div className="docs-table-wrap">
         <table className="docs-table">
@@ -190,7 +190,7 @@ export function DolibarrMigrationPage() {
                 <code>products</code>
               </td>
               <td>
-                <code>Id;Ref.;Label;Type;Unit price (excl.);Unit price (excl. tax)</code>
+                <code>Id;Ref.;Label;Type;Unit price (excl.);Unit price (incl. tax)</code>
               </td>
             </tr>
             <tr>
@@ -258,7 +258,7 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 <code>
-                  Id;Supplier invoice number;Company name;Invoice number;Invoice date;Due date;Total;Paid
+                  Id;Supplier invoice number;Supplier name;Invoice number;Invoice date;Due date;Total;Paid
                   completely;Status
                 </code>
               </td>
@@ -395,7 +395,7 @@ export function DolibarrMigrationPage() {
               </td>
               <td>
                 Use <code>1.234,56</code> or <code>1234.56</code> and map the gross total column (for invoices, usually{' '}
-                <code>Total</code>, not <code>Total (sem imposto)</code>). Credit notes are not imported.
+                <code>Total</code>, not <code>Total (excl. tax)</code>). Credit notes are not imported.
               </td>
             </tr>
             <tr>

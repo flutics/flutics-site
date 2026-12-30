@@ -55,7 +55,7 @@ export function ProductionPage() {
         </table>
       </div>
 
-      <h2 id="bom">Lists of materials (BOM)</h2>
+      <h2 id="bom">Bills of materials (BOM)</h2>
       <p>
         Production maintains <strong>bills of materials</strong> (BOMs) with a product, batch yield, and components. Sales
         products can still carry a sales-side BOM for quoting; Production BOMs drive shop-floor material lists and costing.
