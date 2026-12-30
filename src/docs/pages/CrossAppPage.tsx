@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { CodeBlock } from '../CodeBlock';
 import { DocPager } from '../DocPager';
 import { usePageMeta } from '../usePageMeta';
@@ -81,11 +82,9 @@ export function CrossAppPage() {
 
       <h2 id="events">Events between apps</h2>
       <p>
-        Publishers use <code>emits:</code> on <code>transaction</code> / <code>insert_data</code> / <code>merge_data</code> /{' '}
-        <code>delete_data</code>. Consumers declare <code>subscribes:</code> with <code>on:</code>, <code>action:</code>,{' '}
-        <code>groups</code>, and template <code>args</code>. Delivery is at-least-once; handlers should be idempotent (
-        <code>DUPLICATE</code> / <code>ALREADY_APPLIED</code> = success). Event types are namespaced{' '}
-        <code>&lt;slug&gt;.&lt;name&gt;.v&lt;N&gt;</code>.
+        Publishers attach <code>emits:</code> to data actions; consumers export a handler to the publisher and declare{' '}
+        <code>subscribes:</code>. Publish the publisher before the subscriber. Syntax, versioning, and idempotency are in{' '}
+        <Link to="/docs/app-events">App events</Link>.
       </p>
 
       <DocPager />

@@ -125,6 +125,14 @@ export function ManifestPage() {
         <code>optional: true</code> on a webhook skips when the secret is unset.
       </p>
 
+      <h3 id="allow-shared">Cross-workspace share recipients</h3>
+      <p>
+        <code>allow_shared: true</code> (default off) on an action lets a user who opened the app through a cross-workspace{' '}
+        <strong>operate</strong> share run that action. The caller is <code>current_user_kind() = &apos;shared&apos;</code>{' '}
+        — scope inserts and updates in RLS; other actions return 403 unless opted in. Hook actions cannot set{' '}
+        <code>allow_shared</code>. See <Link to="/docs/admin/sharing">Sharing and teams</Link>.
+      </p>
+
       <h2 id="schedules">Schedules</h2>
       <p>Top-level <code>schedules:</code> run in UTC with no user; the action runs with <code>groups</code> only:</p>
       <CodeBlock label="flutics.yaml">
