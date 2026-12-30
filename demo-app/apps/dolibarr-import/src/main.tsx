@@ -72,7 +72,7 @@ export default function DolibarrImport() {
         <Tag color="gold">Dolibarr (CSV)</Tag>
       </Space>
       <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 14 }}>
-        Nine Dolibarr entity CSVs in import order. Opening stock (Estoque inicial) follows products.
+        Nine Dolibarr entity CSVs in import order. Opening stock follows products.
       </Typography.Text>
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
@@ -148,7 +148,7 @@ export default function DolibarrImport() {
         </section>
       )}
 
-      <Typography.Title level={5} style={{ marginTop: 22 }}>Recent imports</Typography.Title>
+      <Typography.Title level={5} style={{ marginTop: 22 }}>Recent history</Typography.Title>
       <Table<Run>
         rowKey="id"
         loading={runsQ.loading}

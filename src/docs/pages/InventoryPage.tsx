@@ -5,7 +5,7 @@ import { usePageMeta } from '../usePageMeta';
 export function InventoryPage() {
   usePageMeta(
     'Inventory — Flutics docs',
-    'Items, locations, stock, purchase drafts, and receipts in the Flutics Inventory app (Estoque).',
+    'Items, locations, stock, purchase drafts, and receipts in the Flutics Inventory app.',
     '/docs/suite/inventory',
   );
 
@@ -13,8 +13,8 @@ export function InventoryPage() {
     <article className="docs-prose">
       <h1>Inventory</h1>
       <p className="docs-lead">
-        The <strong>Estoque</strong> app holds items, locations, balances, purchase drafts (<strong>Minutas</strong>), and
-        receipts. Badge counts on <strong>Alertas</strong> and <strong>Minutas</strong> show open work.
+        The <strong>Inventory</strong> app holds items, locations, balances, purchase drafts, and receipts. Badge counts on{' '}
+        <strong>Alerts</strong> and <strong>Purchase drafts</strong> show open work.
       </p>
 
       <h2 id="nav">Sidebar</h2>
@@ -29,28 +29,28 @@ export function InventoryPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Operação</td>
-              <td>Estoque</td>
+              <td>Operations</td>
+              <td>Stock</td>
               <td>On hand, reserved, available, incoming</td>
             </tr>
             <tr>
-              <td>Operação</td>
-              <td>Movimentar</td>
+              <td>Operations</td>
+              <td>Movements</td>
               <td>Receipts, issues, transfers, adjustments</td>
             </tr>
             <tr>
-              <td>Operação</td>
-              <td>Montagem</td>
+              <td>Operations</td>
+              <td>Assembly</td>
               <td>Assembly consume and output</td>
             </tr>
             <tr>
-              <td>Compras</td>
-              <td>Alertas / Minutas / Fornecedores</td>
+              <td>Purchasing</td>
+              <td>Alerts / Purchase drafts / Suppliers</td>
               <td>Shortages, PO drafts, supplier master</td>
             </tr>
             <tr>
-              <td>Sistema</td>
-              <td>Automações</td>
+              <td>System</td>
+              <td>Automations</td>
               <td>Event subscriptions for this app</td>
             </tr>
           </tbody>
@@ -60,11 +60,11 @@ export function InventoryPage() {
       <h2 id="stock">Items and locations</h2>
       <ol>
         <li>
-          Open <strong>Estoque</strong> and search by SKU or name.
+          Open <strong>Stock</strong> and search by SKU or name.
         </li>
         <li>
-          Review <strong>Em estoque</strong>, <strong>Reservado</strong>, <strong>Disponível</strong>, and{' '}
-          <strong>A receber</strong>; export CSV when the control is shown.
+          Review <strong>On hand</strong>, <strong>Reserved</strong>, <strong>Available</strong>, and{' '}
+          <strong>Incoming</strong>; export CSV when the control is shown.
         </li>
         <li>
           Item detail shows balances per <strong>location</strong> (warehouse, WIP, shipping, and other kinds in data).
@@ -79,14 +79,14 @@ export function InventoryPage() {
       <h2 id="purchasing">Purchase drafts and receipts</h2>
       <ol>
         <li>
-          <strong>Alertas</strong> and <strong>Gerar minutas</strong> create <strong>Minutas de compra</strong>.
+          <strong>Alerts</strong> and <strong>Generate drafts</strong> create <strong>Purchase drafts</strong>.
         </li>
         <li>
-          Approve and <strong>Enviar</strong> a draft to the supplier contact on file.
+          Approve and <strong>Send</strong> a draft to the supplier contact on file.
         </li>
         <li>
-          On arrival, <strong>Receber</strong> on a line posts stock and emits <code>inventory.po_received.v1</code>. Billing
-          opens the matching <strong>Conta a pagar</strong> automatically (<Link to="/docs/suite/billing">Billing</Link>).
+          On arrival, <strong>Receive</strong> on a line posts stock and emits <code>inventory.po_received.v1</code>. Billing
+          opens the matching <strong>Payable</strong> automatically (<Link to="/docs/suite/billing">Billing</Link>).
         </li>
         <li>Reversing a receipt emits <code>inventory.receipt_reversed.v1</code> to void or flag the payable.</li>
       </ol>

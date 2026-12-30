@@ -272,13 +272,13 @@ for (const viewport of VIEWPORTS) {
 
       await page.goto('/w/alder/apps/dolibarr-import');
       frame = await demoFrame(page);
-      for (const label of ['Clientes', 'Contatos', 'Produtos', 'Fornecedores', 'Propostas', 'Pedidos', 'Faturas', 'Pagamentos', 'Contas a pagar']) {
+      for (const label of ['Customers', 'Contacts', 'Products', 'Suppliers', 'Quotes', 'Orders', 'Invoices', 'Payments', 'Supplier bills']) {
         await expect(frame.locator('body')).toContainText(label);
       }
       await frame.getByRole('button', { name: 'Analyze files' }).click();
       await expect(frame.locator('body')).toContainText('Dry run complete');
-      await frame.getByText('Produtos').first().click();
-      await expect(frame.locator('body')).toContainText('Column mapping · Produtos → products');
+      await frame.getByText('Products').first().click();
+      await expect(frame.locator('body')).toContainText('Column mapping · Products → products');
       await assertDemoFrame(frame);
 
       await page.goto('/w/alder/apps/manifest-studio');

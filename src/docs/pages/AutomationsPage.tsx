@@ -18,28 +18,28 @@ export function AutomationsPage() {
         Delivery is at least once—handlers must be idempotent.
       </p>
 
-      <h2 id="ui">Automações tab in an app</h2>
+      <h2 id="ui">Automations tab in an app</h2>
       <p>
-        In Sales, Billing, Inventory, Production, and Shipping, open <strong>Automações</strong> (under <strong>Sistema</strong>{' '}
+        In Sales, Billing, Inventory, Production, and Shipping, open <strong>Automations</strong> (under <strong>System</strong>{' '}
         or the top tab bar). The panel loads live data from the workspace event API:
       </p>
       <ul>
         <li>
-          <strong>Inscrições neste app</strong> — subscriptions where this app is the consumer (event, action, active/paused,
-          counters, last run).
+          <strong>Subscriptions in this app</strong> — subscriptions where this app is the consumer (event, action,
+          active/paused, counters, last run).
         </li>
         <li>
-          <strong>Entregas recentes</strong> — recent delivery rows with status tags such as <strong>Concluída</strong>,{' '}
-          <strong>Tentando de novo</strong>, or <strong>Falhou</strong>.
+          <strong>Recent deliveries</strong> — recent delivery rows with status tags such as <strong>Completed</strong>,{' '}
+          <strong>Retrying</strong>, or <strong>Failed</strong>.
         </li>
         <li>
-          <strong>Publicados por este app</strong> — event types this app has emitted recently.
+          <strong>Published by this app</strong> — event types this app has emitted recently.
         </li>
       </ul>
       <p>
-        Friendly event names in the UI (for example <strong>Pedido confirmado</strong>, <strong>Compra recebida</strong>) map to
-        the <code>*.v1</code> contract names below. You need permission to read the app; otherwise the tab shows{' '}
-        <strong>Sem permissão</strong>.
+        Friendly event names in the UI (for example <strong>Order confirmed</strong>, <strong>Purchase received</strong>) map
+        to the <code>*.v1</code> contract names below. You need permission to read the app; otherwise the tab shows{' '}
+        <strong>No permission</strong>.
       </p>
       <p>
         Workspace admins can pause subscriptions and retry dead deliveries from the platform <strong>Events</strong> admin page
@@ -196,17 +196,17 @@ export function AutomationsPage() {
       <h2 id="example">Example: PO received → supplier bill</h2>
       <ol>
         <li>
-          In <Link to="/docs/suite/inventory">Inventory</Link>, open a purchase draft and <strong>Receber</strong> a line.
+          In <Link to="/docs/suite/inventory">Inventory</Link>, open a purchase draft and <strong>Receive</strong> a line.
         </li>
         <li>
           Inventory posts the receipt movement and emits <code>inventory.po_received.v1</code> in the same transaction.
         </li>
         <li>
-          Billing subscribes with <code>bill_receipt_v1</code>, creating an open <strong>Conta a pagar</strong> keyed to the
+          Billing subscribes with <code>bill_receipt_v1</code>, creating an open <strong>Payable</strong> keyed to the
           movement (repeats do not duplicate).
         </li>
         <li>
-          On <Link to="/docs/suite/billing">Contas a pagar</Link>, match the bill to the PO in the three-way view; approve and
+          On <Link to="/docs/suite/billing">Payables</Link>, match the bill to the PO in the three-way view; approve and
           pay when ready.
         </li>
       </ol>

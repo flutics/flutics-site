@@ -14,17 +14,17 @@ export function ImportExportPage() {
       <h1>CSV import and export</h1>
       <p className="docs-lead">
         Day-to-day suite work uses in-app CSV buttons (Brazilian spreadsheet format: UTF-8 BOM, <code>;</code> separator).
-        Historical ERP loads use the <strong>Importação</strong> app or the Dolibarr migration guide.
+        Historical ERP loads use the <strong>Import</strong> app or the Dolibarr migration guide.
       </p>
 
       <h2 id="sales">Sales</h2>
       <ul>
         <li>
-          <strong>Empresas</strong> — <strong>Importar CSV</strong> opens a file picker and preview; <strong>Exportar CSV</strong>{' '}
+          <strong>Companies</strong> — <strong>Import CSV</strong> opens a file picker and preview; <strong>Export CSV</strong>{' '}
           on the list.
         </li>
         <li>
-          <strong>Contatos</strong>, <strong>Pedidos</strong>, <strong>Pipeline</strong> — <strong>Exportar CSV</strong> where
+          <strong>Contacts</strong>, <strong>Orders</strong>, <strong>Pipeline</strong> — <strong>Export CSV</strong> where
           shown on the toolbar.
         </li>
       </ul>
@@ -32,24 +32,24 @@ export function ImportExportPage() {
       <h2 id="inventory">Inventory</h2>
       <ul>
         <li>
-          <strong>Estoque</strong> — export the grid to CSV from the list action.
+          <strong>Stock</strong> — export the grid to CSV from the list action.
         </li>
         <li>
-          <strong>Minutas</strong> — <strong>CSV</strong> exports open draft lines for review.
+          <strong>Purchase drafts</strong> — <strong>CSV</strong> exports open draft lines for review.
         </li>
       </ul>
 
       <h2 id="billing">Billing</h2>
       <ul>
         <li>
-          <strong>Faturas</strong> and <strong>Pagamentos</strong> — <strong>Exportar CSV</strong> on the list.
+          <strong>Invoices</strong> and <strong>Payments</strong> — <strong>Export CSV</strong> on the list.
         </li>
         <li>
-          <strong>Fluxo de caixa</strong> — export summary and open-item CSVs from the page actions.
+          <strong>Cash flow</strong> — export summary and open-item CSVs from the page actions.
         </li>
         <li>
-          <strong>Conciliação</strong> — import bank <strong>CSV</strong> or <strong>OFX</strong> (not a master-data export;
-          statement lines for matching).
+          <strong>Reconciliation</strong> — import bank <strong>CSV</strong> or <strong>OFX</strong> (not a master-data
+          export; statement lines for matching).
         </li>
       </ul>
       <p>Saved files use the browser download API; formula-like cells are neutralized on export.</p>
@@ -61,7 +61,7 @@ export function ImportExportPage() {
         invoices, payments, suppliers, and payables in load order with idempotent upserts.
       </p>
       <p>
-        In the workspace, open the <strong>Importação</strong> app (<code>import</code>) to map Dolibarr CSV columns to Sales,
+        In the workspace, open the <strong>Import</strong> app (<code>import</code>) to map Dolibarr CSV columns to Sales,
         Billing, and Inventory import actions (accounts, contacts, products, stock, orders, invoices, payments, supplier bills).
         Use it after the dependent apps are published and imports are granted.
       </p>
@@ -69,7 +69,7 @@ export function ImportExportPage() {
       <h2 id="related">Related</h2>
       <ul>
         <li>
-          <Link to="/docs/suite/billing">Billing</Link> — <strong>Importar de Vendas</strong> for order invoicing (not CSV)
+          <Link to="/docs/suite/billing">Billing</Link> — <strong>Import from Sales</strong> for order invoicing (not CSV)
         </li>
         <li>
           <Link to="/docs/skills">Agent skills</Link> — <code>flutics-dolibarr-migration</code> skill for CSV prep and

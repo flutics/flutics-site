@@ -5,7 +5,7 @@ import { usePageMeta } from '../usePageMeta';
 export function SalesPage() {
   usePageMeta(
     'Sales — Flutics docs',
-    'Quotes, orders, customers, and pipeline in the Flutics Sales app (Vendas).',
+    'Quotes, orders, customers, and pipeline in the Flutics Sales app.',
     '/docs/suite/sales',
   );
 
@@ -13,9 +13,9 @@ export function SalesPage() {
     <article className="docs-prose">
       <h1>Sales</h1>
       <p className="docs-lead">
-        The <strong>Vendas</strong> app is the CRM and order desk. UI labels are Brazilian Portuguese. Cross-app steps run
-        through <Link to="/docs/suite/automations">event automations</Link> (for example Billing invoices on confirm and
-        Inventory reserves stock).
+        The <strong>Sales</strong> app is the CRM and order desk. UI labels are available in English and Brazilian
+        Portuguese. Cross-app steps run through <Link to="/docs/suite/automations">event automations</Link> (for example
+        Billing invoices on confirm and Inventory reserves stock).
       </p>
 
       <h2 id="nav">Sidebar</h2>
@@ -30,33 +30,33 @@ export function SalesPage() {
           </thead>
           <tbody>
             <tr>
-              <td>Vendas</td>
+              <td>Sales</td>
               <td>Pipeline</td>
               <td>Deal stages from lead to won or lost</td>
             </tr>
             <tr>
-              <td>Vendas</td>
-              <td>Pedidos</td>
+              <td>Sales</td>
+              <td>Orders</td>
               <td>Sales orders and fulfillment status</td>
             </tr>
             <tr>
-              <td>Vendas</td>
-              <td>Orçamentos</td>
+              <td>Sales</td>
+              <td>Quotes</td>
               <td>Quotes before they become orders</td>
             </tr>
             <tr>
-              <td>Vendas</td>
-              <td>Atividades</td>
+              <td>Sales</td>
+              <td>Activities</td>
               <td>Tasks and follow-ups</td>
             </tr>
             <tr>
-              <td>Cadastros</td>
-              <td>Empresas, Contatos, Produtos</td>
+              <td>Records</td>
+              <td>Companies, Contacts, Products</td>
               <td>Accounts, people, catalog (product BOM for costing)</td>
             </tr>
             <tr>
-              <td>Sistema</td>
-              <td>Automações</td>
+              <td>System</td>
+              <td>Automations</td>
               <td>Events this app publishes and consumes</td>
             </tr>
           </tbody>
@@ -66,30 +66,30 @@ export function SalesPage() {
       <h2 id="quotes">Quotes</h2>
       <ol>
         <li>
-          Open <strong>Orçamentos</strong> → <strong>Novo orçamento</strong>.
+          Open <strong>Quotes</strong> → <strong>New quote</strong>.
         </li>
         <li>Add lines and validity; send to the customer when ready.</li>
-        <li>Convert an accepted quote into a <strong>Pedido</strong>.</li>
+        <li>Convert an accepted quote into an <strong>Order</strong>.</li>
       </ol>
       <p>
-        Use <strong>Exportar CSV</strong> on list pages that offer it. Bill the order from{' '}
+        Use <strong>Export CSV</strong> on list pages that offer it. Bill the order from{' '}
         <Link to="/docs/suite/billing">Billing</Link> after confirmation.
       </p>
 
       <h2 id="orders">Orders</h2>
       <ol>
-        <li>Open <strong>Pedidos</strong> and select an order.</li>
+        <li>Open <strong>Orders</strong> and select an order.</li>
         <li>
-          In <strong>draft</strong>, use <strong>Editar</strong> for lines and the customer.
+          In <strong>draft</strong>, use <strong>Edit</strong> for lines and the customer.
         </li>
         <li>
-          Choose <strong>Confirmar pedido</strong>. The app publishes <code>sales.order_confirmed.v1</code> so Billing can
+          Choose <strong>Confirm order</strong>. The app publishes <code>sales.order_confirmed.v1</code> so Billing can
           create the invoice, emits <code>sales.reservation_requested.v1</code> for Inventory, and requests production work
           orders for made-to-order lines when applicable.
         </li>
         <li>
           Watch the reservation chip and line timeline. Inventory answers with <code>inventory.order_reserved.v1</code>; use{' '}
-          <strong>Reservar</strong> again after line changes if needed.
+          <strong>Reserve</strong> again after line changes if needed.
         </li>
         <li>
           Record deliveries on the order; each posts <code>sales.delivery_recorded.v1</code> so Inventory issues stock. Cancel
@@ -104,10 +104,10 @@ export function SalesPage() {
       <h2 id="customers">Customers and products</h2>
       <ul>
         <li>
-          <strong>Empresas</strong> — <strong>Importar CSV</strong> / <strong>Exportar CSV</strong> on the list.
+          <strong>Companies</strong> — <strong>Import CSV</strong> / <strong>Export CSV</strong> on the list.
         </li>
         <li>
-          <strong>Produtos</strong> — <strong>Lista de materiais</strong> on the product for sales-side BOM lines.
+          <strong>Products</strong> — <strong>Bill of materials</strong> on the product for sales-side BOM lines.
         </li>
       </ul>
 
