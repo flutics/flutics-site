@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["backend", "apps", "test", "env.d.ts"]
+  "include": ["backend", "test", "env.d.ts"]
 }

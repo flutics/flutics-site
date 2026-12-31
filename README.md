@@ -59,7 +59,7 @@ The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys wit
 1. In Cloudflare, onboard `flutics.com` as a sending domain, and make the recipient reachable: on the free plan Email Sending only delivers to verified destination addresses; any recipient needs Workers Paid.
 2. Create an API token that may send email.
 3. In the Pages project, set `CLOUDFLARE_ACCOUNT_ID` and the secret `EMAIL_API_TOKEN`. Optional: `CONTACT_TO` (default `hello@flutics.com`) and `CONTACT_FROM` (default `website@flutics.com`).
-4. Add a Cloudflare rate limiting rule for `/api/contact`; the form only has a hidden-field spam trap.
+4. The function limits each client IP to five posts per ten minutes, counted per Cloudflare location. A Cloudflare rate limiting rule is optional extra protection.
 5. Redeploy and send a test message.
 
 ## Demo
@@ -68,7 +68,7 @@ The demo at [flutics.com/demo](https://flutics.com/demo) is the Flutics workspac
 
 | Path | What it is |
 |---|---|
-| `demo-app/shell/` | Build output of the shell and toolchain from the private `flutics/flutics` repo. `SOURCE.json` records the commit. Do not edit by hand. |
+| `demo-app/shell/` | Build output of the shell and toolchain from the public `flutics/flutics` repo. `SOURCE.json` records the commit. Do not edit by hand. |
 | `demo-app/backend/` | The in-browser backend: seed data, fixture-backed API handlers, IndexedDB storage and the demo bar. |
 | `demo-app/apps/` | Vendored Business Suite apps (manifest + `src/`). |
 

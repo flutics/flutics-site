@@ -22,9 +22,10 @@ export function Contact({ topic, onTopic }: { topic: string; onTopic: (t: string
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
-      if (res.status === 400) setReason((await res.json()).error);
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (res.status === 400 || res.status === 429) setReason(data.error ?? '');
       // Only the function answers { ok: true }; a static host can return 200 with the page.
-      if (!res.ok || !(await res.json()).ok) throw new Error();
+      if (!res.ok || !data.ok) throw new Error();
       form.reset();
       setStatus('sent');
     } catch {
