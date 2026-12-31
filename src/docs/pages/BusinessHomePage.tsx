@@ -19,7 +19,7 @@ export function BusinessHomePage() {
       <img
         className="docs-shot"
         src="/screens/docs/business-home.jpg"
-        alt="Business home for the Alder Light Co. workspace: KPI strip, recent changes, folders and Shared with me"
+        alt="Workspace home with a KPI strip, recent changes, folders and Shared with me"
         width="1280"
         height="800"
         loading="lazy"

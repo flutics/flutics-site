@@ -77,11 +77,13 @@ export function SecurityPage() {
       <h2 id="supply-chain">Supply chain</h2>
       <ul>
         <li>
-          CI runs <code>govulncheck</code>, web <code>npm audit</code>, container Trivy (HIGH/CRITICAL with fixes), and
-          publishes a CycloneDX SBOM artifact on image builds.
+          Marketplace installs verify an Ed25519 signature over the manifest and bundle against published keys before the
+          app is published to your workspace.
         </li>
         <li>
-          Marketplace installs verify Ed25519 signatures on bundle manifests against published keys before publish.
+          An app manifest can include SQL hooks that run with the platform&apos;s own database privileges when the app is
+          published. On hosted Flutics only signed marketplace apps may contain them; on a self-hosted instance only an
+          instance admin can publish them.
         </li>
         <li>Manifest publish rejects unknown YAML keys; strict parsing is shared by CLI, API, and MCP.</li>
       </ul>

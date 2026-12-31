@@ -192,6 +192,10 @@ p { margin: 0; }
 .app-row p { color: var(--muted); }
 .app-row .app-name { color: var(--teal); font-weight: 750; }
 .app-row img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.app-row.text-only { grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
+.limits-card ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.limits-card li { margin-top: 8px; }
+.limits-card li:first-child { margin-top: 0; }
 
 .platform-cta { margin-top: 24px; }
 .tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

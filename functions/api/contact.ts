@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: POST /api/contact emails an enquiry through Cloudflare Email Sending.
 // Settings (Pages project > Variables and secrets): CLOUDFLARE_ACCOUNT_ID, EMAIL_API_TOKEN (secret),
 // and optionally CONTACT_TO and CONTACT_FROM.
-// shortcut: no rate limit beyond the honeypot, add a Cloudflare WAF rule if spam shows up.
+// shortcut: 5 posts per IP per 10 minutes, counted per Cloudflare location and not atomic; add a WAF rule if spam gets through.
 export type Env = {
   CLOUDFLARE_ACCOUNT_ID?: string;
   EMAIL_API_TOKEN?: string;
@@ -11,17 +11,42 @@ export type Env = {
 
 const EMAIL = /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/;
 const LIMITS = { name: 100, email: 200, company: 150, topic: 80, message: 4000 };
+const RATE_MAX = 5;
+const RATE_WINDOW_SEC = 600;
 
-const reply = (status: number, error?: string) =>
+const reply = (status: number, error?: string, extra?: Record<string, string>) =>
   new Response(JSON.stringify(error ? { error } : { ok: true }), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
   });
+
+/** Counts this request against its IP; returns a 429 when over the limit, or null to proceed. */
+async function rateLimit(request: Request): Promise<Response | null> {
+  try {
+    const cache = (caches as CacheStorage & { default: Cache }).default;
+    const ip = new TextEncoder().encode(request.headers.get('CF-Connecting-IP') ?? 'shared');
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', ip))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const key = new URL(`/api/contact/rate/${hash}`, request.url).href;
+    const now = Math.floor(Date.now() / 1000);
+    const cached = (await (await cache.match(key))?.json()) as { count: number; expires: number } | undefined;
+    const { count, expires } = cached && cached.expires > now ? cached : { count: 0, expires: now + RATE_WINDOW_SEC };
+    if (count >= RATE_MAX) {
+      return reply(429, 'Too many messages, try again later', { 'Retry-After': String(expires - now) });
+    }
+    await cache.put(key, Response.json({ count: count + 1, expires }, { headers: { 'Cache-Control': `max-age=${expires - now}` } }));
+  } catch (e) {
+    console.warn('contact: rate limit skipped', e instanceof Error ? e.name : 'unknown');
+  }
+  return null;
+}
 
 export async function onRequest({ request, env }: { request: Request; env: Env }): Promise<Response> {
   if (request.method !== 'POST') return reply(405, 'Use POST');
   // A JSON content type forces a CORS preflight, so other sites' forms cannot post here.
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) return reply(415, 'Expected JSON');
+  const limited = await rateLimit(request);
+  if (limited) return limited;
+
   const raw = await request.text();
   if (raw.length > 10_000) return reply(413, 'Message is too long');
   let body: Record<string, unknown>;

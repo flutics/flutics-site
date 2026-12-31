@@ -90,25 +90,19 @@ const APPS = [
     name: 'Shipping',
     title: 'Shipments and delivery on the order.',
     text: 'Track posted, in-transit and delivered milestones with carrier notes tied to sales orders.',
-    points: ['Shipment list and status timeline', 'Links back to the sales order', 'Demo data in Brazilian Portuguese'],
-    image: '/screens/pipeline.png',
-    alt: 'Shipping app showing shipments and delivery milestones',
+    points: ['Shipment list and status timeline', 'Links back to the sales order'],
   },
   {
     name: 'Production',
     title: 'Build work tied to demand.',
     text: 'Work orders, stations and downtime notes follow orders from the Command Center pipeline.',
-    points: ['Work orders with progress', 'Station and downtime visibility', 'Demo data in Brazilian Portuguese'],
-    image: '/screens/command-center.png',
-    alt: 'Production app showing work orders and shop-floor status',
+    points: ['Work orders with progress', 'Station and downtime visibility'],
   },
   {
     name: 'Inbox',
     title: 'Conversations next to the record.',
     text: 'Channels, participants and SLA-aware threads sit beside the customer or deal they reference.',
-    points: ['Instagram-style demo channel', 'Open, pending and closed conversations', 'Demo data in Brazilian Portuguese'],
-    image: '/screens/workspace.png',
-    alt: 'Inbox app showing customer conversations linked to CRM records',
+    points: ['Instagram-style demo channel', 'Open, pending and closed conversations'],
   },
 ];
 
@@ -301,11 +295,11 @@ export function LandingPage() {
               ))}
             </ul>
             <p className="demo-note">
-              Screenshots below are from the browser demo, which includes Command Center, Sales, Billing, Inventory,
-              Shipping, Production, Inbox and Import (Lumina Bronze, pt-BR).
+              The browser demo includes all eight Business Suite apps with Lumina Bronze sample data in pt-BR. Screenshots
+              below show fictional sample data and may differ from the current version.
             </p>
             {APPS.map((app) => (
-              <article className="app-row" key={app.name}>
+              <article className={`app-row${'image' in app && app.image ? '' : ' text-only'}`} key={app.name}>
                 <div>
                   <p className="app-name">{app.name}</p>
                   <h3>{app.title}</h3>
@@ -316,7 +310,9 @@ export function LandingPage() {
                     ))}
                   </ul>
                 </div>
-                <img src={app.image} width={1600} height={1000} alt={app.alt} loading="lazy" />
+                {'image' in app && app.image && (
+                  <img src={app.image} width={1600} height={1000} alt={app.alt} loading="lazy" />
+                )}
               </article>
             ))}
           </div>
@@ -429,7 +425,8 @@ export function LandingPage() {
                 <h3>Row-level security</h3>
                 <p>
                   Each app gets its own schema and database role. Every query runs as the signed-in user; policies use{' '}
-                  <code>current_user_id()</code> and <code>has_group</code>. Screens cannot bypass RLS.
+                  <code>current_user_id()</code> and <code>has_group</code>. App queries run under row-level security.
+                  Publishing an app is a privileged action.
                 </p>
               </article>
               <article className="card tech-item">
@@ -540,6 +537,31 @@ export function LandingPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="limits-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="limits-title">Current limits</h2>
+            </div>
+            <article className="card limits-card">
+              <ul>
+                <li>Early-stage product — features and APIs evolve with each release.</li>
+                <li>
+                  Core platform source is available under the{' '}
+                  <a href={`${CORE_REPO_URL}/blob/main/LICENSE`} rel="noopener noreferrer">
+                    Elastic License 2.0
+                  </a>
+                  , not a permissive open-source license.
+                </li>
+                <li>No Brazilian NF-e (electronic invoice) issuing in the product today.</li>
+                <li>No third-party security audit or certification yet.</li>
+                <li>
+                  Pricing is on request — <a href="#contact">contact us</a>.
+                </li>
+              </ul>
+            </article>
           </div>
         </section>
 
