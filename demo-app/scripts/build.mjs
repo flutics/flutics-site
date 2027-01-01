@@ -28,6 +28,7 @@ function patchToolchainSdk(root) {
   writeFileSync(
     sdk,
     `export * from './sdk-core.js';
+export { default } from './sdk-core.js';
 import { getLocale } from './sdk-core.js';
 
 function resolveIntlLocale(locale) {

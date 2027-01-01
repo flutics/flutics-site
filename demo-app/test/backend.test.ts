@@ -74,6 +74,13 @@ test('approvals decide validation rules', () => {
   assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { request_id: other, decision: 'rejected', reason: 'Late' }).status, 400);
 
   assert.equal(rt(db, 'approvals', 'queries', 'list_requests', { status: 'bogus' }).status, 400);
+
+  assert.equal(rt(db, 'approvals', 'actions', 'create_request', { title: 'x'.repeat(201) }).status, 400);
+  assert.equal(rt(db, 'approvals', 'actions', 'create_request', { title: 'Long', details: 'x'.repeat(2001) }).status, 400);
+  const next = rt(db, 'approvals', 'queries', 'list_requests', { status: 'pending' }).data.rows as { id: string }[];
+  const reject = { request_id: next.find((r) => r.id !== ownId)!.id, decision: 'rejected' };
+  assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { ...reject, reason: 'x'.repeat(501) }).status, 400);
+  assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { ...reject, reason: 'x'.repeat(500) }).status, 200);
 });
 
 test('shipping and production lists include Lumina demo rows', () => {

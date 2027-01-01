@@ -76,7 +76,7 @@ flutics publish`}
         </li>
         <li>
           <Link to="/docs/dolibarr-migration">Migrating from Dolibarr</Link> — import the nine entity CSVs plus opening
-          stock into Sales, Inventory, and Billing safely.
+          stock into Sales, Inventory, and Billing.
         </li>
       </ul>
 
