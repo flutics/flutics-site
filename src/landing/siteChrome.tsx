@@ -135,7 +135,7 @@ export function SiteFooter({ links = LANDING_HASH_LINKS }: NavProps) {
           </div>
           <nav aria-label="Footer">
             {links
-              .filter(([href]) => href !== '#contact')
+              .filter(([href]) => href !== '/#contact')
               .map(([href, label]) => (
                 <Link key={href} to={href}>
                   {label}
