@@ -73,6 +73,9 @@ window.fetch = async (input, init) => {
 
 // The bar exists only on the shell page, not in app frames.
 document.addEventListener('DOMContentLoaded', () => {
+  const path = location.pathname.replace(/\/$/, '') || '/';
+  if (path === '/demo') location.replace('/w/lumina/apps/approvals');
+
   const reset = document.getElementById('demo-reset') as HTMLButtonElement | null;
   if (!reset) return;
   const note = document.getElementById('demo-note')!;
@@ -87,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       await transact((_, store) => store.put(seed(), KEY));
       localStorage.removeItem('flutics-theme');
-      location.assign('/demo');
+      location.assign('/w/lumina/apps/approvals');
     } catch (e) {
       console.error('demo reset', e);
       note.textContent = 'Reset failed. Reload the page and try again.';

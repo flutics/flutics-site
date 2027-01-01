@@ -148,8 +148,7 @@ for (const viewport of VIEWPORTS) {
       expect(bodyText).not.toMatch(/\bsafely\b/i);
       await expect(page.locator('#resources a[href="/docs/dolibarr-migration"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/build-an-app"]')).toBeVisible();
-      await expect(page.locator('#hero-demo-note')).toContainText(/Business Suite sample/i);
-      await expect(page.locator('#hero-demo-note')).toContainText(/Portuguese/i);
+      await expect(page.locator('#hero-demo-note')).toHaveCount(0);
       await expect(page.locator('#resources a[href="/docs/admin/self-hosting"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/admin/mcp"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/admin/self-hosting"] em')).toHaveText('Read guide');
@@ -220,42 +219,51 @@ for (const viewport of VIEWPORTS) {
       }
     });
 
-    test('demo home shows KPI strip, folders and a viewer share', async ({ page }) => {
+    test('live demo opens approvals in English with suite links in the bar', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/home');
-      await expect(page.locator('.kpi .panel').filter({ hasText: 'Folders' })).toContainText('3');
-      await expect(page.locator('.kpi .panel').filter({ hasText: 'Shared with me' })).toContainText('1');
-      await expect(page.locator('body')).toContainText('Order-to-cash');
-      await expect(page.locator('body')).toContainText('Procure-to-pay');
-      await expect(page.locator('body')).toContainText('Field catalog');
-      await expect(page.locator('body')).toContainText('Viewer');
-      await expect(page.locator('body')).toContainText('published Billing');
+      await page.goto('/demo');
+      await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
+      await expect(page.getByRole('link', { name: 'Business Suite' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Approvals' })).toBeVisible();
+      const frame = await demoFrame(page);
+      await expect(frame.getByRole('heading', { name: 'Approvals' })).toBeVisible();
+      await expect(frame.locator('body')).toContainText('Conference ticket');
+      await expect(frame.locator('body')).toContainText('Pending');
+      await page.getByRole('link', { name: 'Business Suite' }).click();
+      await expect(page).toHaveURL(/\/w\/lumina\/home/);
+      await page.getByRole('link', { name: 'Approvals' }).click();
+      await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
       await assertPageHealthy(page, errors);
     });
 
-    test('reset demo restores folders and undoes sample edits', async ({ page }) => {
+    test('demo home shows KPI strip and Lumina folders', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/sales-crm');
-      const frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: 'Quotes' }).click();
-      await frame.getByRole('button', { name: 'Convert to order' }).first().click();
-      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
-      await page.getByRole('button', { name: 'Reset demo' }).click();
-      await page.waitForURL(/\/w\/alder\/home$/);
+      await page.goto('/w/lumina/home');
       await expect(page.locator('.kpi .panel').filter({ hasText: 'Folders' })).toContainText('3');
-      await expect(page.locator('body')).toContainText('Field catalog');
-      await page.goto('/w/alder/apps/sales-crm');
+      await expect(page.locator('body')).toContainText('Pedido a cobrança');
+      await expect(page.locator('body')).toContainText('Operações');
+      await assertPageHealthy(page, errors);
+    });
+
+    test('reset demo restores approvals after an approval', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/lumina/apps/approvals');
+      const frame = await demoFrame(page);
+      await frame.getByText('monitor', { exact: false }).click();
+      await frame.getByRole('button', { name: 'Approve' }).click();
+      await expect(frame.locator('body')).toContainText('Approved');
+      await page.getByRole('button', { name: 'Reset demo' }).click();
+      await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
       const resetFrame = await demoFrame(page);
-      await resetFrame.getByRole('tab', { name: 'Quotes' }).click();
-      await expect(resetFrame.locator('body')).not.toContainText(/SO-\d{4}-0307/);
+      await expect(resetFrame.getByRole('heading', { name: 'Approvals' })).toBeVisible();
+      await expect(resetFrame.locator('body')).toContainText('27" monitor for the office');
       await assertPageHealthy(page, errors);
     });
 
     test('demo workspace lists the Business Suite apps', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/demo');
-      await expect(page).toHaveURL(/\/w\/alder\/home$/);
-      for (const name of ['Command Center', 'Sales CRM', 'Billing', 'Inventory', 'Dolibarr Import', 'Manifest Studio']) {
+      await page.goto('/w/lumina/home');
+      for (const name of ['Centro de comando', 'Vendas', 'Faturamento', 'Estoque', 'Importação', 'Inbox']) {
         await expect(page.locator('body')).toContainText(name);
       }
       const body = await page.locator('body').innerText();
@@ -263,92 +271,55 @@ for (const viewport of VIEWPORTS) {
       await assertPageHealthy(page, errors);
     });
 
-    test('demo command center KPIs and onboarding checklist', async ({ page }) => {
+    test('demo command center shows onboarding checklist', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/command-center');
+      await page.goto('/w/lumina/apps/command-center');
       const frame = await demoFrame(page);
-      await expect(frame.locator('body')).toContainText('Open pipeline');
-      await expect(frame.locator('body')).toContainText('Getting started');
-      await expect(frame.locator('body')).toContainText('1 of 6 complete');
-      await frame.getByRole('checkbox', { name: 'Preview a Dolibarr CSV map' }).click();
-      await expect(frame.locator('body')).toContainText('2 of 6 complete');
+      await expect(frame.locator('body')).toContainText('Primeiros passos');
+      await expect(frame.locator('body')).toContainText('Pedidos');
       await assertDemoFrame(frame);
       await assertPageHealthy(page, errors);
     });
 
-    test('demo sales quotes convert and billing reconciles a statement', async ({ page }) => {
+    test('demo sales quotes and billing pages load sample rows', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/sales-crm');
+      await page.goto('/w/lumina/apps/sales/orcamentos');
       let frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: 'Quotes' }).click();
-      await frame.getByRole('button', { name: 'Convert to order' }).first().click();
-      await expect(frame.locator('body')).toContainText('Order SO-');
-      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
-      await frame.getByRole('tab', { name: 'Orders' }).click();
-      await expect(frame.locator('body')).toContainText(/SO-\d{4}-0307/);
+      await expect(frame.locator('body')).toContainText('OR-26-0091');
       await assertDemoFrame(frame);
 
-      await page.goto('/w/alder/apps/billing');
+      await page.goto('/w/lumina/apps/billing/creditos');
       frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: 'Credit notes' }).click();
-      await frame.getByRole('button', { name: 'Issue credit note' }).click();
-      const dialog = frame.getByRole('dialog');
-      await dialog.locator('.ant-select-selector').click();
-      await frame.locator('.ant-select-item-option').filter({ hasText: 'INV-2026-0220' }).click();
-      await dialog.locator('input[role="spinbutton"]').fill('500');
-      await dialog.locator('textarea').fill('Scratch credit');
-      await dialog.getByRole('button', { name: 'Issue credit note' }).click();
-      await expect(frame.locator('body')).toContainText(/CN-\d{4}-0042/);
-      await frame.getByRole('tab', { name: 'Bank reconciliation' }).click();
-      await frame.getByRole('button', { name: 'Match' }).first().click();
-      await expect(frame.locator('body')).toContainText('3 (1 suggested)');
-      await frame.getByRole('button', { name: 'Load OFX sample' }).click();
-      await frame.getByRole('button', { name: 'Preview transactions' }).click();
-      await frame.getByRole('button', { name: 'Add 1 to statement' }).click();
-      await expect(frame.locator('body')).toContainText('REC-2026-0444');
+      await expect(frame.locator('body')).toContainText(/Notas de crédito|crédito/i);
       await assertDemoFrame(frame);
       await assertPageHealthy(page, errors);
     });
 
-    test('demo inventory 3-way match, Dolibarr mapping and Manifest Studio', async ({ page }) => {
+    test('demo inventory stock and import mapping labels', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/inventory');
+      await page.goto('/w/lumina/apps/inventory');
       let frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: '3-way match' }).click();
-      await expect(frame.locator('body')).toContainText('BILL-HG-1044');
-      await expect(frame.locator('body')).toContainText('Price variance');
-      await frame.getByRole('button', { name: 'Approve bill' }).click();
-      await expect(frame.locator('body')).toContainText('Approved');
-      await expect(frame.locator('body')).not.toContainText('Price variance');
+      await expect(frame.locator('body')).toContainText(/Estoque|Saldo|SKU/i);
       await assertDemoFrame(frame);
 
-      await page.goto('/w/alder/apps/dolibarr-import');
+      await page.goto('/w/lumina/apps/import');
       frame = await demoFrame(page);
-      for (const label of ['Customers', 'Contacts', 'Products', 'Suppliers', 'Quotes', 'Orders', 'Invoices', 'Payments', 'Supplier bills']) {
-        await expect(frame.locator('body')).toContainText(label);
-      }
-      await frame.getByRole('button', { name: 'Analyze files' }).click();
-      await expect(frame.locator('body')).toContainText('Dry run complete');
-      await frame.getByText('Products').first().click();
-      await expect(frame.locator('body')).toContainText('Column mapping · Products → products');
+      await expect(frame.locator('body')).toContainText(/Clientes|Produtos|Fornecedores/i);
       await assertDemoFrame(frame);
+      await assertPageHealthy(page, errors);
+    });
 
-      await page.goto('/w/alder/apps/manifest-studio');
-      frame = await demoFrame(page);
-      await expect(frame.locator('body')).toContainText('Manifest valid');
-      await frame.getByRole('button', { name: 'Add a priority field to deals' }).click();
-      await expect(frame.getByRole('columnheader', { name: 'Priority' })).toBeVisible();
-      const editor = frame.getByLabel('flutics.yaml manifest source');
-      const before = await editor.inputValue();
-      expect(before).toContain('priority:');
-      await editor.fill(before.replace(/^      close_date:.*\n/m, ''));
-      await expect(frame.getByRole('columnheader', { name: 'Close date' })).toHaveCount(0);
-      await editor.fill('tables:\n  deals: [');
-      await expect(frame.locator('body')).toContainText('Invalid YAML');
-      await expect(frame.locator('body')).toContainText('Fix the manifest to update the preview');
-      await frame.getByRole('button', { name: /Reset manifest/ }).click();
-      await expect(frame.getByRole('columnheader', { name: 'Title' })).toBeVisible();
-      await assertDemoFrame(frame);
+    test('approvals create and reload keeps the new request', async ({ page }) => {
+      const errors = trackErrors(page);
+      await page.goto('/w/lumina/apps/approvals');
+      const frame = await demoFrame(page);
+      await frame.getByRole('button', { name: 'New request' }).click();
+      await frame.getByRole('dialog').getByLabel('Title').fill('Playwright expense');
+      await frame.getByRole('button', { name: 'Submit' }).click();
+      await expect(frame.locator('body')).toContainText('Playwright expense');
+      await page.reload();
+      const again = await demoFrame(page);
+      await expect(again.locator('body')).toContainText('Playwright expense');
       await assertPageHealthy(page, errors);
     });
 

@@ -65,13 +65,10 @@ export function LandingPage() {
                 works under the same permissions, and the actions they run are recorded in an audit log.
               </p>
               <div className="hero-cta">
-                <a className="btn primary on-dark" href={DEMO_URL} aria-describedby="hero-demo-note">
+                <a className="btn primary on-dark" href={DEMO_URL}>
                   Live demo
                 </a>
               </div>
-              <p id="hero-demo-note" className="hero-note">
-                Opens the Business Suite sample, in Portuguese.
-              </p>
               <nav className="prospect-path" aria-label="Other ways to start">
                 <a href={LOGIN_URL}>Start your workspace</a>
                 <Link to="/docs">Read the docs</Link>
@@ -229,7 +226,7 @@ export function LandingPage() {
               <li>
                 <a href={DEMO_URL}>
                   <strong>Live demo</strong>
-                  <span>Business Suite sample apps in your browser (pt-BR sample data).</span>
+                  <span>Approvals starter app in English; Business Suite sample one click away.</span>
                   <em>Open demo</em>
                 </a>
               </li>

@@ -36,8 +36,8 @@ shell = replace(shell, '<title>Flutics</title>', `<title>Flutics demo</title>\n 
 shell = replace(
   shell,
   '<div id="root"></div>',
-  `<div class="demo-bar"><a href="/"><img src="/favicon.svg" width="18" height="18" alt="">Flutics demo</a><span id="demo-note" role="status"></span><button id="demo-reset" type="button">Reset demo</button></div>
-    <div id="root"><div class="boot" role="status"><span class="boot-spin" aria-hidden="true"></span><h1>Carregando a demo…</h1><p>Preparando a Lumina Bronze no seu navegador.</p></div></div>`,
+  `<div class="demo-bar"><a href="/"><img src="/favicon.svg" width="18" height="18" alt="">Flutics demo</a><a class="demo-bar-suite" href="/w/lumina/home">Business Suite</a><a class="demo-bar-suite" href="/w/lumina/apps/approvals">Approvals</a><span id="demo-note" role="status"></span><button id="demo-reset" type="button">Reset demo</button></div>
+    <div id="root"><div class="boot" role="status"><span class="boot-spin" aria-hidden="true"></span><h1>Loading the demo…</h1><p>Preparing your workspace in the browser.</p></div></div>`,
 );
 writeFileSync(`${out}/index.html`, shell);
 
@@ -62,7 +62,7 @@ for (const app of apps) {
   writeFileSync(
     `${dir}/index.html`,
     `<!doctype html>
-<html lang="pt-BR">
+<html lang="${app.slug === 'approvals' ? 'en' : 'pt-BR'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

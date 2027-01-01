@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { DEMO_URL } from '../config';
+import { SUITE_DEMO_URL } from '../config';
 import { usePageMeta } from '../docs/usePageMeta';
 import { SiteFooter, SuiteHeader, useHashScroll } from './siteChrome';
 
@@ -113,7 +113,7 @@ export function BusinessSuitePage() {
                 workflows and data model with the same manifest and publish flow as any internal app.
               </p>
               <div className="hero-cta platform-cta">
-                <a className="btn primary" href={DEMO_URL}>
+                <a className="btn primary" href={SUITE_DEMO_URL}>
                   Open in the browser demo
                 </a>
                 <Link className="btn ghost" to="/docs/suite">
@@ -147,8 +147,8 @@ export function BusinessSuitePage() {
               ))}
             </ul>
             <p className="demo-note">
-              Screenshots below use fictional sample data and may differ from your workspace. The browser demo loads the suite in
-              pt-BR with Lumina Bronze sample data.
+              Screenshots below use fictional sample data and may differ from your workspace. The suite demo uses Lumina Bronze
+              sample data with Portuguese app copy.
             </p>
           </div>
         </section>

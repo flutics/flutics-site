@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
-export const SLUGS = ['command-center', 'sales', 'billing', 'inventory', 'shipping', 'production', 'inbox', 'import'];
+export const SLUGS = ['approvals', 'command-center', 'sales', 'billing', 'inventory', 'shipping', 'production', 'inbox', 'import'];
 const PUBLISHED = '2026-12-30T12:00:00.000Z';
 
 export function loadApp(slug) {

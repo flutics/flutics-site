@@ -1,4 +1,5 @@
 // Serves manifest queries/actions from fixture-store.json (see scripts/build-fixture-store.mjs).
+import { approvalActions, approvalQueries } from './approvals.ts';
 import store from './fixture-store.json' with { type: 'json' };
 import type { State } from './seed.ts';
 
@@ -64,6 +65,10 @@ export function buildHandlers(slugs: string[]) {
     actions[slug] = {};
     for (const id of Object.keys(Q[slug] ?? {})) queries[slug][id] = makeQuery(slug, id);
     for (const id of Object.keys(A[slug] ?? {})) actions[slug][id] = makeAction(slug, id);
+  }
+  if (slugs.includes('approvals')) {
+  for (const [id, fn] of Object.entries(approvalQueries)) queries.approvals[id] = fn as Handler;
+  for (const [id, fn] of Object.entries(approvalActions)) actions.approvals[id] = fn as Handler;
   }
   return { queries, actions };
 }

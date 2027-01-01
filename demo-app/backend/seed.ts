@@ -1,14 +1,16 @@
-// Lumina Bronze — fictional lighting manufacturer (pt-BR demo workspace).
-export const SEED_VERSION = 4;
+// Lumina Bronze — fictional lighting manufacturer; demo opens the English approvals app first.
+export const SEED_VERSION = 5;
 
-export const USER = { id: 'u-guest', name: 'Visitante', email: 'visitante@lumina-bronze.example' };
+export const USER = { id: 'u-guest', name: 'Guest', email: 'guest@demo.example' };
 export const TEAM = [
   USER,
+  { id: 'u-requester', name: 'Alex Morgan', email: 'alex@demo.example' },
   { id: 'u-sales', name: 'Equipe Comercial', email: 'comercial@lumina-bronze.example' },
   { id: 'u-ops', name: 'Operações', email: 'operacoes@lumina-bronze.example' },
 ];
 
 export const APP_IDS: Record<string, string> = {
+  approvals: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   'command-center': '44444444-4444-4444-8444-444444444441',
   sales: '11111111-1111-4111-8111-111111111111',
   billing: '33333333-3333-4333-8333-333333333333',
@@ -19,21 +21,80 @@ export const APP_IDS: Record<string, string> = {
   import: '55555555-5555-4555-8555-555555555551',
 };
 
-const SLUGS = Object.keys(APP_IDS);
+const SUITE_SLUGS = Object.keys(APP_IDS).filter((s) => s !== 'approvals');
+
+export type ApprovalRequest = {
+  id: string;
+  title: string;
+  details: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  requester_id: string;
+  reason: string | null;
+  decided_by: string | null;
+  updated_at: string;
+};
+
+function initialApprovalRequests(now: number): ApprovalRequest[] {
+  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  return [
+    {
+      id: 'a1000000-0000-4000-8000-000000000001',
+      title: 'Conference ticket — design systems summit',
+      details: 'One ticket for the team lead; early-bird pricing ends Friday.',
+      status: 'pending',
+      requester_id: 'u-requester',
+      reason: null,
+      decided_by: null,
+      updated_at: ago(5),
+    },
+    {
+      id: 'a1000000-0000-4000-8000-000000000002',
+      title: '27" monitor for the office',
+      details: 'Replace the flickering display at desk 4.',
+      status: 'pending',
+      requester_id: 'u-requester',
+      reason: null,
+      decided_by: null,
+      updated_at: ago(28),
+    },
+    {
+      id: 'a1000000-0000-4000-8000-000000000003',
+      title: 'Vendor security questionnaire',
+      details: 'Annual review for the payroll integration.',
+      status: 'approved',
+      requester_id: 'u-requester',
+      reason: null,
+      decided_by: USER.id,
+      updated_at: ago(72),
+    },
+    {
+      id: 'a1000000-0000-4000-8000-000000000004',
+      title: 'Team lunch budget',
+      details: 'Q1 planning offsite meal.',
+      status: 'rejected',
+      requester_id: 'u-requester',
+      reason: 'Use the existing per-diems instead.',
+      decided_by: USER.id,
+      updated_at: ago(96),
+    },
+  ];
+}
 
 export function seed(now = Date.now()) {
   const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
   return {
     version: SEED_VERSION,
     theme: 'light',
-    locale: 'pt-BR',
+    locale: 'en',
     onboarding_done: false,
+    approval_requests: initialApprovalRequests(now),
     layout: {
       custom: true,
       sidebar: [
+        { type: 'app', ref: 'approvals' },
         { type: 'page', ref: 'home' },
         { type: 'page', ref: 'catalog' },
-        ...SLUGS.map((ref) => ({ type: 'app', ref })),
+        ...SUITE_SLUGS.map((ref) => ({ type: 'app', ref })),
       ],
       tabs: [] as string[],
     },

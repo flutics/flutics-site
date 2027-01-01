@@ -21,8 +21,8 @@ test('shell boot endpoints answer', () => {
   for (const url of ['/me', '/workspaces/lumina', '/workspaces/lumina/layout', '/w/lumina/apps', '/w/lumina/apps/billing', '/me/pins', '/permissions']) {
     assert.equal(call(db, 'GET', url).status, 200, url);
   }
-  assert.equal(call(db, 'GET', '/w/lumina/apps').data.length, 8);
-  assert.equal(call(db, 'GET', '/me').data.prefs.locale, 'pt-BR');
+  assert.equal(call(db, 'GET', '/w/lumina/apps').data.length, 9);
+  assert.equal(call(db, 'GET', '/me').data.prefs.locale, 'en');
   assert.equal(call(db, 'GET', '/w/other/apps').status, 404);
 });
 
@@ -39,6 +39,16 @@ test('locale preference can switch to English', () => {
   const db = seed();
   call(db, 'PUT', '/me/prefs', { locale: 'en' });
   assert.equal(db.locale, 'en');
+});
+
+test('approvals list and decide persist in state', () => {
+  const db = seed();
+  const pending = rt(db, 'approvals', 'queries', 'list_requests', { status: 'pending' }).data.rows as { id: string; title: string }[];
+  const pick = pending.find((r) => r.title.includes('monitor'));
+  assert.ok(pick);
+  rt(db, 'approvals', 'actions', 'decide_request', { request_id: pick!.id, decision: 'approved' });
+  const rows = rt(db, 'approvals', 'queries', 'list_requests').data.rows as { id: string; status: string }[];
+  assert.equal(rows.find((r) => r.id === pick!.id)?.status, 'approved');
 });
 
 test('shipping and production lists include Lumina demo rows', () => {
