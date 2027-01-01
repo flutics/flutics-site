@@ -8,6 +8,12 @@ body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
 .demo-bar-nav:hover,.demo-bar button:hover{background:#ffffff1f}
 .demo-bar-nav[aria-current="page"]{background:#ffffff2e;border-color:#ffffffb3;font-weight:600}
 .demo-bar span#demo-note{flex:1;min-width:0;font-weight:400;line-height:1.25}
+.demo-bar span#demo-note:empty{display:none}
+.demo-bar span#demo-note:not(:empty){display:block;min-height:1.25em}
+@media (max-width:520px){
+  .demo-bar{flex-wrap:wrap;height:auto;min-height:40px;padding:6px}
+  .demo-bar span#demo-note:not(:empty){flex:1 1 100%;order:10;font-size:12px;padding:2px 0 4px}
+}
 .demo-bar button:disabled{opacity:.5;cursor:default}
 .demo-bar :focus-visible{outline:2px solid #3ad68a;outline-offset:-2px}
 .boot{padding:30vh 24px 0;text-align:center;color:#102d2c;font:15px/1.5 ui-sans-serif,system-ui,sans-serif}
@@ -17,9 +23,8 @@ body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
 @keyframes boot-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.boot-spin{animation:none}}
 @media (max-width:520px){
-  .demo-bar{gap:6px;padding:0 6px}
+  .demo-bar{gap:6px}
   .demo-bar-brand-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  .demo-bar span#demo-note{display:none}
 }
 /* shortcut: the shell home grid has no phone breakpoint, drop this once flutics core has one */
 @media (max-width:768px){#root .hgrid{grid-template-columns:minmax(0,1fr)}}

@@ -35,10 +35,11 @@ test('fixture queries return at least one row', () => {
   }
 });
 
-test('locale preference can switch to English', () => {
+test('locale preference can switch to Brazilian Portuguese', () => {
   const db = seed();
-  call(db, 'PUT', '/me/prefs', { locale: 'en' });
   assert.equal(db.locale, 'en');
+  call(db, 'PUT', '/me/prefs', { locale: 'pt-BR' });
+  assert.equal(db.locale, 'pt-BR');
 });
 
 test('approvals list and decide persist in state', () => {
@@ -49,6 +50,30 @@ test('approvals list and decide persist in state', () => {
   rt(db, 'approvals', 'actions', 'decide_request', { request_id: pick!.id, decision: 'approved' });
   const rows = rt(db, 'approvals', 'queries', 'list_requests').data.rows as { id: string; status: string }[];
   assert.equal(rows.find((r) => r.id === pick!.id)?.status, 'approved');
+});
+
+test('approvals decide validation rules', () => {
+  const db = seed();
+  const pending = rt(db, 'approvals', 'queries', 'list_requests', { status: 'pending' }).data.rows as { id: string }[];
+  assert.ok(pending.length);
+  const other = pending[0]!.id;
+
+  const own = rt(db, 'approvals', 'actions', 'create_request', { title: 'Own expense' });
+  assert.equal(own.status, 200);
+  const ownId = (own.data.rows as { id: string }[])[0]!.id;
+  assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { request_id: ownId, decision: 'approved' }).status, 400);
+
+  assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { request_id: other, decision: 'rejected' }).status, 400);
+
+  assert.equal(
+    rt(db, 'approvals', 'actions', 'decide_request', { request_id: other, decision: 'maybe' }).status,
+    400,
+  );
+
+  rt(db, 'approvals', 'actions', 'decide_request', { request_id: other, decision: 'approved' });
+  assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { request_id: other, decision: 'rejected', reason: 'Late' }).status, 400);
+
+  assert.equal(rt(db, 'approvals', 'queries', 'list_requests', { status: 'bogus' }).status, 400);
 });
 
 test('shipping and production lists include Lumina demo rows', () => {

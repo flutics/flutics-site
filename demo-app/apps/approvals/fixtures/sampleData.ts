@@ -1,4 +1,4 @@
-/** English sample requests for the browser demo (fictional Acme Ops workspace). */
+/** English sample requests for the browser demo (fictional Lumina Bronze workspace). */
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 
 export const SAMPLE = {

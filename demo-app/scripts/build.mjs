@@ -20,6 +20,33 @@ cpSync(path('shell/web'), out, { recursive: true });
 cpSync(path('shell/tc'), `${out}/tc`, { recursive: true });
 cpSync(path('public'), out, { recursive: true });
 
+// Match flutics core fix/format-date-time (PR #277): @flutics/sdk formatDate in vendored tc.
+function patchToolchainSdk(root) {
+  const sdk = `${root}/sdk.js`;
+  const core = `${root}/sdk-core.js`;
+  writeFileSync(core, readFileSync(sdk, 'utf8'));
+  writeFileSync(
+    sdk,
+    `export * from './sdk-core.js';
+import { getLocale } from './sdk-core.js';
+
+function resolveIntlLocale(locale) {
+  return locale === 'pt-BR' ? 'pt-BR' : 'en-US';
+}
+
+/** Format a date with Intl for the active app locale (or an explicit locale). */
+export function formatDate(value, opts = { month: 'short', day: 'numeric', year: 'numeric' }, locale = getLocale()) {
+  if (value == null || value === '') return '—';
+  const dateOnly = typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+  const o = dateOnly ? { ...opts, timeZone: 'UTC' } : opts;
+  // toLocaleDateString throws on timeStyle.
+  return o.timeStyle ? new Date(value).toLocaleString(resolveIntlLocale(locale), o) : new Date(value).toLocaleDateString(resolveIntlLocale(locale), o);
+}
+`,
+  );
+}
+patchToolchainSdk(`${out}/tc/2026.10`);
+
 const backend = await build({
   ...esbuild,
   entryPoints: [path('backend/browser.ts')],

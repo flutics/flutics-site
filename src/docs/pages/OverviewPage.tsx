@@ -35,7 +35,7 @@ export function OverviewPage() {
           skills.
         </li>
         <li>
-          <a href={DEMO_URL}>Try the demo</a> — open the hosted Business Suite without installing anything.
+          <a href={DEMO_URL}>Try the demo</a> — open the hosted Approvals starter app and the Business Suite sample in your browser.
         </li>
       </ul>
 

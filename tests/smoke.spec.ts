@@ -342,7 +342,7 @@ for (const viewport of VIEWPORTS) {
       await page.goto('/w/lumina/apps/command-center');
       const frame = await demoFrame(page);
       await expect(frame.locator('body')).toContainText(/Getting started|First steps/i);
-      await expect(frame.locator('body')).toContainText(/Orders/i);
+      await expect(frame.getByRole('link', { name: 'Import from Dolibarr' })).toBeVisible();
       await assertDemoFrame(frame);
       await assertPageHealthy(page, errors);
     });
@@ -492,6 +492,26 @@ for (const viewport of VIEWPORTS) {
           .poll(() => page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top))
           .toBeGreaterThanOrEqual(72);
         expect(await page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top)).toBeLessThanOrEqual(120);
+      });
+
+      test('demo bar shows reset failure message when storage write fails', async ({ page }) => {
+        await page.addInitScript(() => {
+          const origPut = IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: unknown[]) {
+            if ((window as unknown as { __failDemoReset?: boolean }).__failDemoReset) {
+              throw new Error('demo reset blocked');
+            }
+            return origPut.apply(this, args);
+          };
+        });
+        await page.goto('/w/lumina/apps/approvals');
+        await page.evaluate(() => {
+          (window as unknown as { __failDemoReset: boolean }).__failDemoReset = true;
+        });
+        await page.locator('.demo-bar').getByRole('button', { name: 'Reset demo' }).click();
+        await expect(page.locator('.demo-bar')).toContainText('Reset failed');
+        const box = await page.locator('#demo-note').boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThan(0);
       });
     }
   });

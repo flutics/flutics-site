@@ -148,7 +148,7 @@ export function BusinessSuitePage() {
             </ul>
             <p className="demo-note">
               Screenshots below use fictional sample data and may differ from your workspace. The suite demo uses English app
-              screens with Lumina Bronze sample records (company names and amounts in Brazilian Portuguese).
+              screens with fictional Brazilian sample records (company names, amounts in BRL).
             </p>
           </div>
         </section>

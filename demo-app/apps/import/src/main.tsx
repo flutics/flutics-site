@@ -833,7 +833,7 @@ function ImportAppBody() {
               scroll={{ x: 'max-content' }}
               dataSource={history.rows}
               columns={[
-                { title: t('When'), dataIndex: 'created_at', render: (v: string) => formatDate(v, { dateStyle: 'short' }) },
+                { title: t('When'), dataIndex: 'created_at', render: (v: string) => formatDate(v, { dateStyle: 'short', timeStyle: 'short' }) },
                 { title: t('Source'), dataIndex: 'source' },
                 {
                   title: t('Status'),

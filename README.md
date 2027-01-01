@@ -77,9 +77,13 @@ npm run dev:demo     # build, then serve on http://127.0.0.1:5174
 npm run build:demo   # site-output/demo
 npm run preview:demo # serve site-output/demo on http://127.0.0.1:4174
 npm --prefix demo-app test
-# Refresh shell + apps (one command; clones not required if you pass checkouts):
+# Refresh shell + Business Suite apps (one command; clones not required if you pass checkouts):
 node demo-app/scripts/refresh-demo.mjs <flutics checkout> <flutics-apps checkout> [shell-ref] [apps-ref]
 ```
+
+`vendor-apps.mjs` overwrites only the Business Suite slugs and **keeps** the `approvals` entry in `demo-app/apps/SOURCE.json`. Refresh **Approvals** separately from [flutics/flutics](https://github.com/flutics/flutics) (`internal/scaffold` `approvals` template at the commit you ship): update `demo-app/apps/approvals/` (`flutics.yaml`, `src/`, fixtures) and bump the `approvals` block in `SOURCE.json` (`repo`, `version`, `commit`). Reconcile `demo-app/backend/approvals.ts` with the template rules if handlers change.
+
+The demo build applies the same `formatDate` fix as [flutics#277](https://github.com/flutics/flutics/pull/277) to the vendored toolchain `@flutics/sdk` (`demo-app/scripts/build.mjs` writes `sdk.js` over `sdk-core.js`: `o.timeStyle ? toLocaleString : toLocaleDateString`). Until the vendored shell is rebuilt from a core commit that includes #277, the shell bundle can still call Intl with `timeStyle` in settings UI (for example invite expiry); refresh `demo-app/shell/` via `vendor-shell.mjs` after that lands — do not edit minified `shell/web` assets by hand.
 
 It is not a hosted Flutics server. There is no real session, SSO, row-level security, MCP, separate content domain, or file and webhook pipeline. Queries are JavaScript stand-ins backed by `fixture-store.json` (built from each app’s test fixtures). **Reset demo** restores the sample data.
 
