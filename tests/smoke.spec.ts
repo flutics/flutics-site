@@ -3,7 +3,7 @@ import { DOC_PAGES } from '../src/docs/nav';
 
 const FORBIDDEN = /meadow|allan|brunstein|allanbr|app\.allanbr\.net/i;
 const DOC_ROUTES = DOC_PAGES.map((p) => p.path);
-const ROUTES = ['/', '/login', '/demo', ...DOC_ROUTES, '/nope'];
+const ROUTES = ['/', '/business-suite', '/login', '/demo', ...DOC_ROUTES, '/nope'];
 const VIEWPORTS = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -127,23 +127,47 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    test('home document head, landmarks, and suite copy', async ({ page }) => {
+    test('home document head, landmarks, and internal-apps copy', async ({ page }) => {
       await page.goto('/');
       await assertHeadOnHome(page);
       await assertOneH1(page);
+      await expect(page.locator('h1')).toContainText(/Internal business apps/i);
       await assertImagesHaveAlt(page);
       await assertInteractiveNames(page);
-      const suite = page.locator('#apps');
-      await expect(suite).toContainText(/Dolibarr/i);
-      await expect(suite).toContainText(/PDF/i);
-      await expect(suite).toContainText(/CSV/i);
-      await expect(suite).toContainText(/3-way/i);
-      await expect(suite).toContainText(/OFX/i);
-      await expect(suite).not.toContainText(/Roadmap/i);
+      await expect(page.locator('#templates')).toContainText(/Start from a working app/);
+      await expect(page.locator('#templates')).toContainText(/flutics init my-app --template approvals/);
+      await expect(page.locator('#suite')).toContainText(/Pilot/i);
       const bodyText = await page.locator('body').innerText();
       expect(bodyText).not.toMatch(FROZEN_APPS);
+      expect(bodyText).not.toMatch(/\bdigital hub\b/i);
+      expect(bodyText).not.toMatch(/\bsafely\b/i);
       await expect(page.locator('#resources a[href="/docs/dolibarr-migration"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/build-an-app"]')).toBeVisible();
+    });
+
+    test('business suite page modules and Dolibarr pitch', async ({ page }) => {
+      await page.goto('/business-suite');
+      await assertOneH1(page);
+      await expect(page.locator('#apps')).toContainText(/Dolibarr/i);
+      await expect(page.locator('#apps')).toContainText(/3-way/i);
+      await expect(page.locator('#apps')).toContainText(/OFX/i);
+      await expect(page.locator('#dolibarr a[href="/docs/dolibarr-migration"]')).toBeVisible();
+    });
+
+    test('business suite header and footer links reach real sections', async ({ page }) => {
+      await page.goto('/business-suite');
+      for (const id of ['top', 'apps', 'suite-apps']) {
+        await expect(page.locator(`#${id}`)).toBeAttached();
+      }
+      const header = page.getByRole('navigation', { name: 'Primary' });
+      await header.getByRole('link', { name: 'Screenshots' }).click();
+      await expect
+        .poll(() => page.evaluate(() => document.getElementById('suite-apps')!.getBoundingClientRect().top))
+        .toBeLessThan(200);
+      await page.goto('/business-suite');
+      await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Internal apps' }).click();
+      await expect(page).toHaveURL(/\/#templates$/);
+      await expect(page.locator('#templates')).toBeVisible();
     });
 
     test('/login document head and noindex', async ({ page }) => {
@@ -155,17 +179,22 @@ for (const viewport of VIEWPORTS) {
       await assertInteractiveNames(page);
     });
 
-    test('landing prospect paths use the demo, login, Dolibarr and skills URLs', async ({ page }) => {
+    test('landing paths use the demo, login, docs and contact URLs', async ({ page }) => {
       await page.goto('/');
       const expectLink = async (name: string | RegExp, href: string) => {
         const link = page.getByRole('link', { name }).first();
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', href);
       };
-      await expectLink(/Try the live demo/i, '/demo');
+      await expectLink(/Live demo/i, '/demo');
       await expectLink(/Start your workspace/i, 'https://login.flutics.com');
-      await expectLink('Migrate from Dolibarr', '/docs/dolibarr-migration');
-      await expectLink('Agent Skills', '/docs/skills');
+      await expectLink(/Read the docs/i, '/docs');
+      await expectLink(/Contact us/i, '#contact');
+    });
+
+    test('legacy /#apps opens the business suite', async ({ page }) => {
+      await page.goto('/#apps');
+      await expect(page).toHaveURL(/\/business-suite#apps$/);
     });
 
     test('demo home shows KPI strip, folders and a viewer share', async ({ page }) => {
@@ -419,6 +448,7 @@ test('static robots.txt and sitemap.xml', async ({ request }) => {
   const sitemapBody = await sitemap.text();
   expect(sitemapBody).toContain('<loc>https://flutics.com/</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/demo</loc>');
+  expect(sitemapBody).toContain('<loc>https://flutics.com/business-suite</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/docs</loc>');
   expect(sitemapBody).toContain('<loc>https://flutics.com/docs/build-an-app</loc>');
   for (const { path } of DOC_PAGES) expect(sitemapBody).toContain(`<loc>https://flutics.com${path}</loc>`);
@@ -440,6 +470,7 @@ test('internal path links on / respond', async ({ page, request }) => {
   });
   expect(hrefs).toContain('/demo');
   expect(hrefs).toContain('/docs');
+  expect(hrefs).toContain('/business-suite');
   for (const path of hrefs) {
     const res = await request.get(path);
     expect(res.status(), path).toBeLessThan(400);

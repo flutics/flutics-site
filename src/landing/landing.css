@@ -65,6 +65,8 @@ p { margin: 0; }
 .btn.ghost:hover { border-color: var(--teal); color: var(--teal); }
 .btn.on-dark { background: #56e0ae; color: #073e30; }
 .btn.on-dark:hover { background: #7aebd0; }
+.hero .btn.primary.hero-demo { background: #56e0ae; color: #073e30; }
+.hero .btn.primary.hero-demo:hover { background: #7aebd0; }
 .btn.ghost-dark { border-color: rgba(255,255,255,.35); color: var(--hero-fg); background: transparent; }
 .btn.ghost-dark:hover { border-color: #fff; }
 
@@ -193,9 +195,23 @@ p { margin: 0; }
 .app-row .app-name { color: var(--teal); font-weight: 750; }
 .app-row img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .app-row.text-only { grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
+.limits-block { margin-top: 40px; }
+.limits-block h3 { margin-bottom: 16px; font-size: clamp(1.25rem, 2.5vw, 1.5rem); }
 .limits-card ul { margin: 0; padding-left: 18px; color: var(--muted); }
 .limits-card li { margin-top: 8px; }
 .limits-card li:first-child { margin-top: 0; }
+.pilot-badge {
+  display: inline-block; margin-bottom: 12px; padding: 4px 12px; border-radius: 999px;
+  background: var(--mint-pale); color: var(--forest); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.perm-list { margin: 0; padding-left: 18px; color: var(--muted); max-width: 42rem; }
+.perm-list li { margin-top: 10px; }
+.init-cmd { margin-top: 14px; font-size: 14px; }
+.init-cmd code { font: 13px ui-monospace, Menlo, monospace; background: var(--card); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); display: inline-block; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 
 .platform-cta { margin-top: 24px; }
 .tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -244,6 +260,12 @@ p { margin: 0; }
 .form-status.failed { color: #8b352c; }
 
 @media (max-width: 860px) {
+  .app-row img {
+    width: 100%;
+    max-height: min(52vw, 320px);
+    object-fit: cover;
+    object-position: left top;
+  }
   .app-row, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .res-list a { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .res-list em { white-space: normal; }
