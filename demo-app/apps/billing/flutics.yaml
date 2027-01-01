@@ -1,36 +1,43 @@
 manifest: 1
-name: Faturamento
+name: Billing
 slug: billing
-version: 0.8.5
-description: Faturas, parcelas e recebíveis para operações comerciais e financeiras.
+version: 0.8.11
+description: Invoices, installments, and receivables for commercial and financial operations.
+labels:
+  en:
+    name: "Billing"
+    description: "Invoices, installments, and receivables for commercial and financial operations."
+  pt-BR:
+    name: "Faturamento"
+    description: "Faturas, parcelas e recebíveis para operações comerciais e financeiras."
 category: Finance
 color: "#1d4ed8"
 toolchain: "2026.10"
 owners: [group:finance, group:ops-admin]
 groups:
   - name: finance
-    description: Faturas e pagamentos
+    description: Invoices and payments
   - name: ops-admin
-    description: Administração de operações
+    description: Operations administration
   - name: sales-manager
-    description: Aprovações comerciais e gestão do pipeline
+    description: Commercial approvals and pipeline management
   - name: finance-admin
-    description: Aprovações financeiras
+    description: Finance approvals
   - name: warehouse
-    description: Estoque e expedições
+    description: Stock and shipping
   - name: sales
-    description: Equipe comercial
+    description: Sales team
   - name: purchasing-lead
-    description: Aprovações de compras
+    description: Purchasing approvals
   - name: purchasing
-    description: Rascunhos de compra e fornecedores
+    description: Purchase drafts and suppliers
 agent: all
 
 imports:
-  - sales.order_lines_v2
+  - sales.order_lines_v3
   - sales.accounts_v1
   - sales.account_merges_v1
-  - sales.order_payment_plan_v2
+  - sales.order_payment_plan_v3
   - inventory.receipts_v2
   - inventory.receipt_reversals_v1
   - inventory.purchase_order_receiving_v1
@@ -320,7 +327,7 @@ tables:
           -- may void it. A partially paid invoice keeps its paid history but stops collecting the
           -- cancelled remainder; finance sees the flag and adjusts by refund or credit note.
           select exists (
-            select 1 from order_lines_v2 l
+            select 1 from order_lines_v3 l
             where l.order_id = p_order_id and coalesce(l.delivered_qty, 0) > 0
           ) into v_delivered;
           for v_inv in select id from {schema}.invoices
@@ -2168,7 +2175,7 @@ queries:
              coalesce(i.notes, '') as notes,
              coalesce(i.boleto_linha_digitavel, '') as boleto,
              l.line_no::text as line_no, coalesce(nullif(l.description, ''), l.product_code, '') as item,
-             to_char(l.qty, 'FM999999990.####') || ' ' || l.uom as qty,
+             trim_scale(round(l.qty, 4))::text || ' ' || l.uom as qty,
              to_char(l.unit_price_minor / 100.0, 'FM999999990.00') as unit_price,
              to_char(l.line_total_minor / 100.0, 'FM999999990.00') as line_total
       from invoices i
@@ -2339,7 +2346,7 @@ queries:
              ol.qty as order_qty, ol.uom, ol.unit_price_minor, ol.line_total_minor,
              coalesce(b.billed_qty, 0) as billed_qty,
              greatest(0, ol.qty - coalesce(b.billed_qty, 0)) as open_qty
-      from order_lines_v2 ol
+      from order_lines_v3 ol
       left join (
         select il.sales_order_line_id as order_line_id,
                coalesce(sum(il.qty) filter (where i.status <> 'void'), 0) as billed_qty
@@ -2521,7 +2528,6 @@ actions:
   - id: save_settings
     description: Atualiza dados da empresa emissora.
     kind: merge_data
-    require: finance
     table: settings
     key: [singleton]
     args:
@@ -2547,7 +2553,6 @@ actions:
     description: Cria ou atualiza cliente de faturamento.
     kind: merge_data
     upsert: true
-    require: finance
     table: clients
     args:
       id: { optional: true, description: "Id do registro; para criar, informe um UUID novo." }
@@ -2593,7 +2598,7 @@ actions:
       - id: created
         sql: |
           select billing_invoice_from_order(:client_id, nullif(:order_id, '')::uuid, nullif(:order_number, '')::text, :lines::json, :installments::json, nullif(:client_ref, '')::uuid, :currency,
-            (select coalesce(json_object_agg(ol.id, ol.qty), '{}'::json) from order_lines_v2 ol
+            (select coalesce(json_object_agg(ol.id, ol.qty), '{}'::json) from order_lines_v3 ol
              where ol.id in (select (e->>'sales_order_line_id')::uuid from json_array_elements(:lines::json) e)
                and ol.order_id = nullif(:order_id, '')::uuid and ol.cancelled is not true)
           ) is not null
@@ -2611,7 +2616,7 @@ actions:
         error: { code: FORBIDDEN, message: Sem permissão para faturar pedidos. }
       - id: invoiced
         sql: |
-          with p as (select * from order_payment_plan_v2 where order_id = :order_id),
+          with p as (select * from order_payment_plan_v3 where order_id = :order_id),
                a as (select coalesce((select merged_into from account_merges_v1 where id = (select account_id from p limit 1)), (select account_id from p limit 1)) as id)
           select case when not exists (select 1 from p) then true else billing_invoice_order(
             :order_id, (select order_number from p limit 1),
@@ -2624,7 +2629,7 @@ actions:
             (select json_agg(json_build_object('id', ol.id, 'product_id', ol.product_id, 'product_code', ol.product_code,
                                                'description', ol.description, 'qty', ol.qty, 'uom', ol.uom,
                                                'line_total_minor', ol.line_total_minor) order by ol.line_no)
-             from order_lines_v2 ol where ol.order_id = :order_id and ol.cancelled is not true and ol.qty > 0),
+             from order_lines_v3 ol where ol.order_id = :order_id and ol.cancelled is not true and ol.qty > 0),
             (select issued_at from p limit 1)
           ) is not null end
         error: { code: INVOICE_FAILED, message: Não foi possível criar as parcelas do pedido. }
