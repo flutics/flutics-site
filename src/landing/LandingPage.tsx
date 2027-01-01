@@ -10,12 +10,12 @@ import {
   SKILLS_URL,
 } from '../config';
 import { Contact, TOPICS } from './Contact';
-import { LANDING_HASH_LINKS, SiteFooter, SiteHeader, useLandingHashScroll } from './siteChrome';
+import { LANDING_HASH_LINKS, SiteFooter, SiteHeader, useHashScroll } from './siteChrome';
 
 const TEMPLATE_APPS = [
   {
     name: 'Approvals',
-    text: 'Route purchase and access requests through a simple queue with approve or reject decisions.',
+    text: 'Send requests to one queue, where approvers accept or reject them.',
     template: 'approvals',
     image: '/screens/approvals.png',
     webp: '/screens/approvals.webp',
@@ -35,7 +35,7 @@ const TEMPLATE_APPS = [
   },
   {
     name: 'Support inbox',
-    text: 'Assign threads, reply in context, and keep support conversations next to the work they affect.',
+    text: 'Assign conversations, reply, and track what is open, pending or closed.',
     template: 'inbox',
     image: '/screens/support-inbox.png',
     webp: '/screens/support-inbox.webp',
@@ -52,7 +52,7 @@ const GUIDES = [
 
 export function LandingPage() {
   const [topic, setTopic] = useState(TOPICS[0]);
-  useLandingHashScroll();
+  useHashScroll();
 
   return (
     <>
@@ -70,7 +70,7 @@ export function LandingPage() {
                 works under the same permissions, and the actions they run are recorded in an audit log.
               </p>
               <div className="hero-cta">
-                <a className="btn primary hero-demo" href={DEMO_URL}>
+                <a className="btn primary on-dark" href={DEMO_URL}>
                   Live demo
                 </a>
               </div>
@@ -135,8 +135,8 @@ export function LandingPage() {
             </div>
             <ul className="perm-list">
               <li>
-                The audit log records query runs, data changes made by actions, MCP tool calls, permission denials, app
-                publishes and data-sharing decisions, each with who did it and when.
+                The audit log records query runs, data changes made by actions, MCP tool calls, app publishes and
+                data-sharing decisions, each with who did it and when.
               </li>
               <li>For data changes it lists the affected columns, not the values.</li>
               <li>

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { DEMO_URL } from '../config';
 import { usePageMeta } from '../docs/usePageMeta';
-import { SiteFooter, SuiteHeader, useSuiteHashScroll } from './siteChrome';
+import { SiteFooter, SuiteHeader, useHashScroll } from './siteChrome';
 
 const SUITE_MODULES = [
   { name: 'Command Center', text: 'Orders, stock, cash and alerts in one dashboard, with a getting-started checklist.' },
@@ -94,7 +94,7 @@ export function BusinessSuitePage() {
     'Order-to-cash and procure-to-pay sample apps you can install, customize or replace on the Flutics platform.',
     '/business-suite',
   );
-  useSuiteHashScroll();
+  useHashScroll();
 
   return (
     <>

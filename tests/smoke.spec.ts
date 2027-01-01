@@ -80,6 +80,11 @@ async function assertHeadOnHome(page: Page) {
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
 }
 
+async function expectSection(page: Page, url: string) {
+  await expect.poll(() => page.evaluate(() => location.pathname + location.hash)).toBe(url);
+  await expect(page.locator(url.slice(url.indexOf('#')))).toBeInViewport();
+}
+
 async function assertOneH1(page: Page) {
   await expect(page.locator('h1')).toHaveCount(1);
 }
@@ -154,20 +159,20 @@ for (const viewport of VIEWPORTS) {
       await expect(page.locator('#dolibarr a[href="/docs/dolibarr-migration"]')).toBeVisible();
     });
 
-    test('business suite header and footer links reach real sections', async ({ page }) => {
-      await page.goto('/business-suite');
-      for (const id of ['top', 'apps', 'suite-apps']) {
-        await expect(page.locator(`#${id}`)).toBeAttached();
+    test('header and footer links scroll to real sections', async ({ page }) => {
+      for (const start of ['/', '/business-suite']) {
+        await page.goto(start);
+        const hrefs = await page
+          .locator('header a[href*="#"], footer a[href*="#"]')
+          .evaluateAll((links) => [...new Set(links.map((a) => a.getAttribute('href')!))]);
+        expect(hrefs.length).toBeGreaterThan(4);
+        for (const href of hrefs) {
+          await page.goto(start);
+          // Dispatched, so links inside the closed phone menu are covered too.
+          await page.locator(`a[href="${href}"]`).first().dispatchEvent('click');
+          await expectSection(page, href);
+        }
       }
-      const header = page.getByRole('navigation', { name: 'Primary' });
-      await header.getByRole('link', { name: 'Screenshots' }).click();
-      await expect
-        .poll(() => page.evaluate(() => document.getElementById('suite-apps')!.getBoundingClientRect().top))
-        .toBeLessThan(200);
-      await page.goto('/business-suite');
-      await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Internal apps' }).click();
-      await expect(page).toHaveURL(/\/#templates$/);
-      await expect(page.locator('#templates')).toBeVisible();
     });
 
     test('/login document head and noindex', async ({ page }) => {
@@ -192,9 +197,21 @@ for (const viewport of VIEWPORTS) {
       await expectLink(/Contact us/i, '#contact');
     });
 
-    test('legacy /#apps opens the business suite', async ({ page }) => {
-      await page.goto('/#apps');
-      await expect(page).toHaveURL(/\/business-suite#apps$/);
+    test('old section links still land on their content', async ({ page }) => {
+      const moved = {
+        '/#apps': '/business-suite#apps',
+        '/#ai': '/#permissions',
+        '/#platform': '/#hosting',
+        '/#marketplace': '/#hosting',
+        '/#problems': '/#top',
+        '/#resources': '/#resources',
+        '/#contact': '/#contact',
+      };
+      for (const [from, to] of Object.entries(moved)) {
+        await page.goto('about:blank');
+        await page.goto(from);
+        await expectSection(page, to);
+      }
     });
 
     test('demo home shows KPI strip, folders and a viewer share', async ({ page }) => {

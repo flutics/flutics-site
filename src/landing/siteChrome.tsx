@@ -1,112 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Brand } from '../brand/Logo';
 import { CONTACT_EMAIL, DEMO_URL, LOGIN_URL, MARKETPLACE_URL, PUBLISHER_URL } from '../config';
 
 export const LANDING_HASH_LINKS = [
-  ['#templates', 'Internal apps'],
-  ['#permissions', 'Permissions'],
-  ['#hosting', 'Self-host'],
-  ['#suite', 'Business Suite'],
-  ['#resources', 'Resources'],
-  ['#contact', 'Contact'],
+  ['/#templates', 'Internal apps'],
+  ['/#permissions', 'Permissions'],
+  ['/#hosting', 'Self-host'],
+  ['/#suite', 'Business Suite'],
+  ['/#resources', 'Resources'],
+  ['/#contact', 'Contact'],
 ] as const;
 
-export const LEGACY_HOME_HASH: Record<string, string> = {
+/** Sections that moved when the landing page was reordered. */
+const LEGACY_HOME_HASH: Record<string, string> = {
   apps: '/business-suite#apps',
-  ai: '#permissions',
-  platform: '#hosting',
-  marketplace: '#resources',
-  problems: '#top',
+  ai: '/#permissions',
+  platform: '/#hosting',
+  marketplace: '/#hosting',
+  problems: '/#top',
 };
 
-function scrollToHash(raw: string) {
-  if (!raw || raw.length < 2) {
-    window.scrollTo(0, 0);
-    return;
-  }
-  let id = raw.slice(1);
-  try {
-    id = decodeURIComponent(id);
-  } catch {
-    // Malformed escape: use raw fragment.
-  }
-  const legacy = LEGACY_HOME_HASH[id];
-  if (legacy) {
-    if (legacy.startsWith('/')) {
-      window.location.replace(legacy);
+/** Scroll to the URL fragment on load and on every in-app link click. */
+export function useHashScroll() {
+  const { pathname, hash, key } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    let id = hash.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Malformed escape: use the raw fragment.
+    }
+    const moved = pathname === '/' ? LEGACY_HOME_HASH[id] : undefined;
+    if (moved) {
+      navigate(moved, { replace: true });
       return;
     }
-    id = legacy.slice(1);
-  }
-  document.getElementById(id)?.scrollIntoView();
-}
-
-/** Scroll to the fragment on `/` or send legacy hashes to the right page/section. */
-export function useLandingHashScroll() {
-  const { pathname, hash } = useLocation();
-  useEffect(() => {
-    if (pathname !== '/') return;
-    scrollToHash(hash);
-  }, [pathname, hash]);
-}
-
-export function useSuiteHashScroll() {
-  const { pathname, hash } = useLocation();
-  useEffect(() => {
-    if (pathname !== '/business-suite') return;
-    scrollToHash(hash || '#top');
-  }, [pathname, hash]);
+    if (id) document.getElementById(id)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash, key, navigate]);
 }
 
 type NavProps = { links?: readonly (readonly [string, string])[] };
 
-function navTo(href: string, pathname: string) {
-  if (href.startsWith('/') && !href.startsWith('/#')) {
-    return href;
-  }
-  if (href.startsWith('#')) {
-    if (pathname === '/') return { hash: href.slice(1) };
-    if (pathname === '/business-suite' && href === '#suite') return { pathname: '/business-suite', hash: 'top' };
-    return { pathname: '/', hash: href.slice(1) };
-  }
-  return href;
-}
-
-function NavItem({
-  href,
-  label,
-  pathname,
-  onNavigate,
-}: {
-  href: string;
-  label: string;
-  pathname: string;
-  onNavigate?: () => void;
-}) {
-  if (href.startsWith('/') && !href.startsWith('/#')) {
-    return (
-      <Link to={href} onClick={onNavigate}>
-        {label}
-      </Link>
-    );
-  }
-  if (href.startsWith('#')) {
-    return (
-      <Link to={navTo(href, pathname)} onClick={onNavigate}>
-        {label}
-      </Link>
-    );
-  }
-  return (
-    <a href={href} onClick={onNavigate}>
-      {label}
-    </a>
-  );
-}
-
 export function SiteHeader({ links = LANDING_HASH_LINKS }: NavProps) {
-  const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -139,7 +77,9 @@ export function SiteHeader({ links = LANDING_HASH_LINKS }: NavProps) {
         </Link>
         <nav className="lnav-links" id="lnav-menu" aria-label="Primary">
           {links.map(([href, label]) => (
-            <NavItem key={href + label} href={href} label={label} pathname={pathname} onNavigate={close} />
+            <Link key={href} to={href} onClick={close}>
+              {label}
+            </Link>
           ))}
           <Link to="/docs" onClick={close}>
             Docs
@@ -172,9 +112,9 @@ export function SiteHeader({ links = LANDING_HASH_LINKS }: NavProps) {
 }
 
 const SUITE_NAV: readonly (readonly [string, string])[] = [
-  ['#top', 'Overview'],
-  ['#apps', 'Modules'],
-  ['#suite-apps', 'Screenshots'],
+  ['/business-suite#top', 'Overview'],
+  ['/business-suite#apps', 'Modules'],
+  ['/business-suite#suite-apps', 'Screenshots'],
   ['/docs/dolibarr-migration', 'Dolibarr'],
 ];
 
@@ -183,7 +123,6 @@ export function SuiteHeader() {
 }
 
 export function SiteFooter({ links = LANDING_HASH_LINKS }: NavProps) {
-  const { pathname } = useLocation();
   return (
     <footer className="lfoot">
       <div className="wrap">
@@ -198,7 +137,9 @@ export function SiteFooter({ links = LANDING_HASH_LINKS }: NavProps) {
             {links
               .filter(([href]) => href !== '#contact')
               .map(([href, label]) => (
-                <NavItem key={href + label} href={href} label={label} pathname={pathname} />
+                <Link key={href} to={href}>
+                  {label}
+                </Link>
               ))}
             <Link to="/docs">Docs</Link>
             <a href={DEMO_URL}>Live demo</a>

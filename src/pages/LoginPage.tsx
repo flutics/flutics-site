@@ -7,7 +7,7 @@ import './login.css';
 const HUB: [title: string, text: string][] = [
   ['Build internal apps', 'Manifest, Postgres and React — publish tools your team actually uses.'],
   ['Shared permissions', 'People and agents run the same declared queries and actions under row-level rules.'],
-  ['Audit trail', 'Publishes, MCP calls, denials and data changes are recorded with who and when.'],
+  ['Audit trail', 'Publishes, MCP calls and data changes are recorded with who and when.'],
 ];
 
 // Design skeleton: nothing is submitted anywhere. Real sign-in lives at LOGIN_URL.
