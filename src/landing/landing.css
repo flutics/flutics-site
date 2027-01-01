@@ -116,6 +116,7 @@ p { margin: 0; }
 .hero .lead { color: var(--hero-muted); margin-top: 22px; max-width: 640px; }
 .hero-copy { max-width: 780px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.hero-note { margin: 12px 0 0; max-width: 28rem; color: #a8c9be; font-size: 13px; line-height: 1.45; }
 .prospect-path {
   display: flex;
   flex-wrap: wrap;

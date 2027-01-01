@@ -148,6 +148,12 @@ for (const viewport of VIEWPORTS) {
       expect(bodyText).not.toMatch(/\bsafely\b/i);
       await expect(page.locator('#resources a[href="/docs/dolibarr-migration"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/build-an-app"]')).toBeVisible();
+      await expect(page.locator('#hero-demo-note')).toContainText(/Business Suite sample/i);
+      await expect(page.locator('#hero-demo-note')).toContainText(/Portuguese/i);
+      await expect(page.locator('#resources a[href="/docs/admin/self-hosting"]')).toBeVisible();
+      await expect(page.locator('#resources a[href="/docs/admin/mcp"]')).toBeVisible();
+      await expect(page.locator('#resources a[href="/docs/admin/self-hosting"] em')).toHaveText('Read guide');
+      await expect(page.locator('#resources a[href="/docs/admin/mcp"] em')).toHaveText('Read guide');
     });
 
     test('business suite page modules and Dolibarr pitch', async ({ page }) => {

@@ -45,11 +45,6 @@ const TEMPLATE_APPS = [
   },
 ] as const;
 
-const GUIDES = [
-  { name: 'Self-hosting', text: 'Run Flutics on your own server with Docker and Postgres.', topic: TOPICS[1] },
-  { name: 'MCP connection', text: 'Connect Claude, ChatGPT or Cursor.', topic: TOPICS[3] },
-];
-
 export function LandingPage() {
   const [topic, setTopic] = useState(TOPICS[0]);
   useHashScroll();
@@ -70,10 +65,13 @@ export function LandingPage() {
                 works under the same permissions, and the actions they run are recorded in an audit log.
               </p>
               <div className="hero-cta">
-                <a className="btn primary on-dark" href={DEMO_URL}>
+                <a className="btn primary on-dark" href={DEMO_URL} aria-describedby="hero-demo-note">
                   Live demo
                 </a>
               </div>
+              <p id="hero-demo-note" className="hero-note">
+                Opens the Business Suite sample, in Portuguese.
+              </p>
               <nav className="prospect-path" aria-label="Other ways to start">
                 <a href={LOGIN_URL}>Start your workspace</a>
                 <Link to="/docs">Read the docs</Link>
@@ -156,7 +154,7 @@ export function LandingPage() {
         <section className="section" id="hosting" aria-labelledby="hosting-title">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="hosting-title">Self-hosting, licence and pricing</h2>
+              <h2 id="hosting-title">Self-hosting, license and pricing</h2>
               <p className="lead">
                 Run Flutics on your infrastructure with Docker and Postgres. Core platform source is under the Elastic License 2.0.
                 Pricing is on request — <a href="#contact">contact us</a>.
@@ -270,15 +268,20 @@ export function LandingPage() {
                   <em>View on GitHub</em>
                 </a>
               </li>
-              {GUIDES.map((g) => (
-                <li key={g.name}>
-                  <a href="#contact" onClick={() => setTopic(g.topic)}>
-                    <strong>{g.name}</strong>
-                    <span>{g.text}</span>
-                    <em>Ask for the guide</em>
-                  </a>
-                </li>
-              ))}
+              <li>
+                <Link to="/docs/admin/self-hosting">
+                  <strong>Self-hosting</strong>
+                  <span>Run Flutics on your own server with Docker and Postgres.</span>
+                  <em>Read guide</em>
+                </Link>
+              </li>
+              <li>
+                <Link to="/docs/admin/mcp">
+                  <strong>MCP connection</strong>
+                  <span>Connect Claude, ChatGPT or Cursor.</span>
+                  <em>Read guide</em>
+                </Link>
+              </li>
             </ul>
           </div>
         </section>
