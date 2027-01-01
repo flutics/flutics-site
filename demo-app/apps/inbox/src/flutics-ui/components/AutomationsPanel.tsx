@@ -45,7 +45,7 @@ function fmtWhen(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return formatDate(iso, { dateStyle: 'short', timeStyle: 'short' });
+  return formatDate(iso, { dateStyle: 'short' });
 }
 
 function deliveryStatusTag(status: string) {

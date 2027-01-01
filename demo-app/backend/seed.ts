@@ -1,12 +1,12 @@
 // Lumina Bronze — fictional lighting manufacturer; demo opens the English approvals app first.
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 
 export const USER = { id: 'u-guest', name: 'Guest', email: 'guest@demo.example' };
 export const TEAM = [
   USER,
-  { id: 'u-requester', name: 'Alex Morgan', email: 'alex@demo.example' },
-  { id: 'u-sales', name: 'Equipe Comercial', email: 'comercial@lumina-bronze.example' },
-  { id: 'u-ops', name: 'Operações', email: 'operacoes@lumina-bronze.example' },
+  { id: 'u-design', name: 'Design team', email: 'design@demo.example' },
+  { id: 'u-sales', name: 'Sales team', email: 'sales@lumina-bronze.example' },
+  { id: 'u-ops', name: 'Operations', email: 'ops@lumina-bronze.example' },
 ];
 
 export const APP_IDS: Record<string, string> = {
@@ -42,7 +42,7 @@ function initialApprovalRequests(now: number): ApprovalRequest[] {
       title: 'Conference ticket — design systems summit',
       details: 'One ticket for the team lead; early-bird pricing ends Friday.',
       status: 'pending',
-      requester_id: 'u-requester',
+      requester_id: 'u-design',
       reason: null,
       decided_by: null,
       updated_at: ago(5),
@@ -52,7 +52,7 @@ function initialApprovalRequests(now: number): ApprovalRequest[] {
       title: '27" monitor for the office',
       details: 'Replace the flickering display at desk 4.',
       status: 'pending',
-      requester_id: 'u-requester',
+      requester_id: 'u-design',
       reason: null,
       decided_by: null,
       updated_at: ago(28),
@@ -62,7 +62,7 @@ function initialApprovalRequests(now: number): ApprovalRequest[] {
       title: 'Vendor security questionnaire',
       details: 'Annual review for the payroll integration.',
       status: 'approved',
-      requester_id: 'u-requester',
+      requester_id: 'u-design',
       reason: null,
       decided_by: USER.id,
       updated_at: ago(72),
@@ -72,7 +72,7 @@ function initialApprovalRequests(now: number): ApprovalRequest[] {
       title: 'Team lunch budget',
       details: 'Q1 planning offsite meal.',
       status: 'rejected',
-      requester_id: 'u-requester',
+      requester_id: 'u-design',
       reason: 'Use the existing per-diems instead.',
       decided_by: USER.id,
       updated_at: ago(96),
@@ -99,16 +99,16 @@ export function seed(now = Date.now()) {
       tabs: [] as string[],
     },
     onboarding_tasks: [
-      { id: 'step-pipeline', seq: 1, label: 'Revisar o funil de vendas', hint: 'Abra Vendas e veja oportunidades por etapa.', done: false },
-      { id: 'step-ship', seq: 2, label: 'Acompanhar uma remessa', hint: 'Expedição → Remessas', done: false },
-      { id: 'step-op', seq: 3, label: 'Conferir uma ordem de produção', hint: 'Produção → Ordens', done: false },
-      { id: 'step-inbox', seq: 4, label: 'Responder uma conversa', hint: 'Inbox → fila', done: false },
-      { id: 'step-import', seq: 5, label: 'Simular importação Dolibarr', hint: 'Importação → histórico', done: false },
+      { id: 'step-pipeline', seq: 1, label: 'Review the sales pipeline', hint: 'Open Sales and scan deals by stage.', done: false },
+      { id: 'step-ship', seq: 2, label: 'Track a shipment', hint: 'Shipping → shipments board.', done: false },
+      { id: 'step-op', seq: 3, label: 'Check a work order', hint: 'Production → work orders.', done: false },
+      { id: 'step-inbox', seq: 4, label: 'Reply in the inbox', hint: 'Inbox → queue.', done: false },
+      { id: 'step-import', seq: 5, label: 'Preview a Dolibarr import', hint: 'Import → recent runs.', done: false },
     ],
     folders: [
-      { id: 'f-o2c', name: 'Pedido a cobrança', parent_id: null },
-      { id: 'f-ops', name: 'Operações', parent_id: null },
-      { id: 'f-platform', name: 'Plataforma', parent_id: null },
+      { id: 'f-o2c', name: 'Order to cash', parent_id: null },
+      { id: 'f-ops', name: 'Operations', parent_id: null },
+      { id: 'f-platform', name: 'Platform', parent_id: null },
     ],
     app_folder: [
       { slug: 'command-center', folder_id: 'f-o2c' },
@@ -120,7 +120,7 @@ export function seed(now = Date.now()) {
       { slug: 'production', folder_id: 'f-ops' },
       { slug: 'import', folder_id: 'f-platform' },
     ],
-    audit: [{ action: 'app.publish', target: 'Business Suite', actor: 'Operações', at: ago(12) }],
+    audit: [{ action: 'app.publish', target: 'Business Suite', actor: 'Operations', at: ago(12) }],
     shared: [] as unknown[],
   };
 }

@@ -71,10 +71,32 @@ window.fetch = async (input, init) => {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 };
 
+function syncDemoNav() {
+  const path = location.pathname;
+  const approvals = path.includes('/apps/approvals');
+  const suite = !approvals && (path.includes('/w/lumina/home') || path.includes('/w/lumina/apps/') || path.includes('/w/lumina/catalog'));
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-demo-nav]')) {
+    const here = a.dataset.demoNav === 'approvals' ? approvals : a.dataset.demoNav === 'suite' ? suite : false;
+    if (here) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+}
+
 // The bar exists only on the shell page, not in app frames.
 document.addEventListener('DOMContentLoaded', () => {
   const path = location.pathname.replace(/\/$/, '') || '/';
   if (path === '/demo') location.replace('/w/lumina/apps/approvals');
+
+  syncDemoNav();
+  window.addEventListener('popstate', syncDemoNav);
+  const wrap = <T extends History['pushState']>(fn: T) =>
+    function (this: History, ...args: Parameters<T>) {
+      const r = fn.apply(this, args);
+      syncDemoNav();
+      return r;
+    };
+  history.pushState = wrap(history.pushState);
+  history.replaceState = wrap(history.replaceState);
 
   const reset = document.getElementById('demo-reset') as HTMLButtonElement | null;
   if (!reset) return;

@@ -77,7 +77,7 @@ export const AGING_LABELS: Record<string, string> = localized({
 export function formatDateTimeShort(iso: string | null | undefined): string {
   if (!iso) return '—';
   try {
-    return new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
   } catch {
     return iso;
   }

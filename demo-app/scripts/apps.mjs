@@ -19,6 +19,7 @@ export function loadApp(slug) {
     slug,
     name: doc.name,
     description: doc.description ?? '',
+    labels: doc.labels ?? undefined,
     category: doc.category ?? '',
     color: doc.color,
     version: doc.version,

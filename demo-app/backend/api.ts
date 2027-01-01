@@ -3,7 +3,7 @@ import { HttpError } from './errors.ts';
 import { APP_IDS, TEAM, USER, type State } from './seed.ts';
 import { buildHandlers } from './runtime.ts';
 
-export const WS = { id: 'ws-lumina', slug: 'lumina', name: 'Lumina Bronze', org: 'Lumina Bronze Iluminação Ltda.' };
+export const WS = { id: 'ws-lumina', slug: 'lumina', name: 'Lumina Bronze', org: 'Lumina Bronze Lighting Ltd.' };
 const PERMS = ['apps:read', 'apps:execute', 'workspaces:update'];
 
 export type AppMeta = { slug: string; name: string; version: string; [key: string]: unknown };

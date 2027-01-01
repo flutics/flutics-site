@@ -67,8 +67,8 @@ export function buildHandlers(slugs: string[]) {
     for (const id of Object.keys(A[slug] ?? {})) actions[slug][id] = makeAction(slug, id);
   }
   if (slugs.includes('approvals')) {
-  for (const [id, fn] of Object.entries(approvalQueries)) queries.approvals[id] = fn as Handler;
-  for (const [id, fn] of Object.entries(approvalActions)) actions.approvals[id] = fn as Handler;
+    for (const [id, fn] of Object.entries(approvalQueries)) queries.approvals[id] = fn as Handler;
+    for (const [id, fn] of Object.entries(approvalActions)) actions.approvals[id] = fn as Handler;
   }
   return { queries, actions };
 }
