@@ -55,7 +55,7 @@ export const approvalQueries = {
     return summaryRows(db);
   },
   session_caps(_db: State, _args: Row): Row[] {
-    // ponytail: real server checks sales-ops; the demo guest acts as the approver so approve/reject flows work.
+    // The real server checks sales-ops; the demo guest acts as the approver so approve/reject flows work.
     return [{ can_approve: true, user_id: USER.id }];
   },
   list_requests(db: State, args: Row): Row[] {
