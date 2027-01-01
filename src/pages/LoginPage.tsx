@@ -5,9 +5,9 @@ import { DEMO_URL } from '../config';
 import './login.css';
 
 const HUB: [title: string, text: string][] = [
-  ['Run daily work', 'Business Suite covers order-to-cash: sales, stock, billing and the steps between.'],
-  ['See what’s happening', 'Live numbers for your team, without copying them into spreadsheets.'],
-  ['Put AI to work', 'Assistants can look things up and take action, with the same permissions as you.'],
+  ['Build internal apps', 'Manifest, Postgres and React — publish tools your team actually uses.'],
+  ['Shared permissions', 'People and agents run the same declared queries and actions under row-level rules.'],
+  ['Audit trail', 'Publishes, MCP calls and data changes are recorded with who and when.'],
 ];
 
 // Design skeleton: nothing is submitted anywhere. Real sign-in lives at LOGIN_URL.
@@ -57,8 +57,8 @@ export function LoginPage() {
       </main>
 
       <aside className="lg-side" aria-labelledby="lg-pitch">
-        <h2 id="lg-pitch">Your company’s digital hub.</h2>
-        <p>One workspace for operations, shared records, and AI that uses your permissions.</p>
+        <h2 id="lg-pitch">Internal apps for your team and agents.</h2>
+        <p>Self-host on Postgres, customize with manifests, and connect MCP when you are ready.</p>
         <ul>
           {HUB.map(([title, text]) => (
             <li key={title}>

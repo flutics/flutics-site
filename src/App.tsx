@@ -25,6 +25,7 @@ import { DolibarrMigrationPage } from './docs/pages/DolibarrMigrationPage';
 import { ManifestPage } from './docs/pages/ManifestPage';
 import { OverviewPage } from './docs/pages/OverviewPage';
 import { SkillsPage } from './docs/pages/SkillsPage';
+import { BusinessSuitePage } from './landing/BusinessSuitePage';
 import { LandingPage } from './landing/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 
@@ -32,6 +33,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/business-suite" element={<BusinessSuitePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/docs" element={<DocsLayout />}>
         <Route index element={<OverviewPage />} />
