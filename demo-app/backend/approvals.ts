@@ -171,7 +171,7 @@ export const approvalQueries = {
 
   request_events(db: State, args: Row): Row[] {
     let request_id = String(args.request_id ?? '');
-    // ponytail: demo smoke calls queries without args; default to the first request.
+    // The smoke test calls each query without arguments; use the first request then.
     if (!request_id) request_id = db.approval_requests[0]?.id ?? '';
     if (!request_id) return [];
     return db.approval_events
