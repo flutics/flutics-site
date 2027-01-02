@@ -1,5 +1,8 @@
 // Lumina Bronze — fictional lighting manufacturer; demo opens the English approvals app first.
-export const SEED_VERSION = 6;
+import { buildDemoApprovals, type ApprovalRequest, type ApprovalEvent } from '../apps/approvals/fixtures/demoData.ts';
+
+export { type ApprovalRequest, type ApprovalEvent };
+export const SEED_VERSION = 7;
 
 export const USER = { id: 'u-guest', name: 'Guest', email: 'guest@demo.example' };
 export const TEAM = [
@@ -23,71 +26,16 @@ export const APP_IDS: Record<string, string> = {
 
 const SUITE_SLUGS = Object.keys(APP_IDS).filter((s) => s !== 'approvals');
 
-export type ApprovalRequest = {
-  id: string;
-  title: string;
-  details: string | null;
-  status: 'pending' | 'approved' | 'rejected';
-  requester_id: string;
-  reason: string | null;
-  decided_by: string | null;
-  updated_at: string;
-};
-
-function initialApprovalRequests(now: number): ApprovalRequest[] {
-  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
-  return [
-    {
-      id: 'a1000000-0000-4000-8000-000000000001',
-      title: 'Conference ticket — design systems summit',
-      details: 'One ticket for the team lead; early-bird pricing ends Friday.',
-      status: 'pending',
-      requester_id: 'u-design',
-      reason: null,
-      decided_by: null,
-      updated_at: ago(5),
-    },
-    {
-      id: 'a1000000-0000-4000-8000-000000000002',
-      title: '27" monitor for the office',
-      details: 'Replace the flickering display at desk 4.',
-      status: 'pending',
-      requester_id: 'u-design',
-      reason: null,
-      decided_by: null,
-      updated_at: ago(28),
-    },
-    {
-      id: 'a1000000-0000-4000-8000-000000000003',
-      title: 'Vendor security questionnaire',
-      details: 'Annual review for the payroll integration.',
-      status: 'approved',
-      requester_id: 'u-design',
-      reason: null,
-      decided_by: USER.id,
-      updated_at: ago(72),
-    },
-    {
-      id: 'a1000000-0000-4000-8000-000000000004',
-      title: 'Team lunch budget',
-      details: 'Q1 planning offsite meal.',
-      status: 'rejected',
-      requester_id: 'u-design',
-      reason: 'Use the existing per-diems instead.',
-      decided_by: USER.id,
-      updated_at: ago(96),
-    },
-  ];
-}
-
 export function seed(now = Date.now()) {
   const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  const { requests, events } = buildDemoApprovals(now);
   return {
     version: SEED_VERSION,
     theme: 'light',
     locale: 'en',
     onboarding_done: false,
-    approval_requests: initialApprovalRequests(now),
+    approval_requests: requests,
+    approval_events: events,
     layout: {
       custom: true,
       sidebar: [
