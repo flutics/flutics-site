@@ -52,7 +52,7 @@ const backend = await build({
   ...esbuild,
   entryPoints: [path('backend/browser.ts')],
   format: 'iife',
-  entryNames: 'backend-[hash]',
+  entryNames: 'demo-backend-[hash]',
   outdir: `${out}/assets`,
   define: { __APPS__: JSON.stringify(apps) },
   metafile: true,
