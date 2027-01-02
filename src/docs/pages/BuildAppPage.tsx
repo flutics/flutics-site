@@ -215,6 +215,11 @@ src/flutics-env.d.ts  # local SDK types for editors
 tsconfig.json
 .gitignore`}
       </CodeBlock>
+      <p>
+        When the app runs, the Flutics server provides <code>@flutics/sdk</code>. Its types are already in{' '}
+        <code>src/flutics-env.d.ts</code>, so no npm install is needed. <code>npm i -D @flutics/sdk</code> is optional
+        and adds the same types as a package.
+      </p>
 
       <h2 id="manifest">2. Define the manifest</h2>
       <p>
