@@ -58,7 +58,14 @@ test('approvals decide validation rules', () => {
   assert.ok(pending.length);
   const other = pending[0]!.id;
 
-  const own = rt(db, 'approvals', 'actions', 'create_request', { title: 'Own expense' });
+  const ownBody = {
+    title: 'Own expense',
+    amount: 99,
+    category: 'other',
+    cost_center: 'TST-001',
+    needed_by: '2027-06-01',
+  };
+  const own = rt(db, 'approvals', 'actions', 'create_request', ownBody);
   assert.equal(own.status, 200);
   const ownId = (own.data.rows as { id: string }[])[0]!.id;
   assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { request_id: ownId, decision: 'approved' }).status, 400);
@@ -75,8 +82,8 @@ test('approvals decide validation rules', () => {
 
   assert.equal(rt(db, 'approvals', 'queries', 'list_requests', { status: 'bogus' }).status, 400);
 
-  assert.equal(rt(db, 'approvals', 'actions', 'create_request', { title: 'x'.repeat(201) }).status, 400);
-  assert.equal(rt(db, 'approvals', 'actions', 'create_request', { title: 'Long', details: 'x'.repeat(2001) }).status, 400);
+  assert.equal(rt(db, 'approvals', 'actions', 'create_request', { ...ownBody, title: 'x'.repeat(201) }).status, 400);
+  assert.equal(rt(db, 'approvals', 'actions', 'create_request', { ...ownBody, title: 'Long', details: 'x'.repeat(2001) }).status, 400);
   const next = rt(db, 'approvals', 'queries', 'list_requests', { status: 'pending' }).data.rows as { id: string }[];
   const reject = { request_id: next.find((r) => r.id !== ownId)!.id, decision: 'rejected' };
   assert.equal(rt(db, 'approvals', 'actions', 'decide_request', { ...reject, reason: 'x'.repeat(501) }).status, 400);

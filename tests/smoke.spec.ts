@@ -152,7 +152,11 @@ async function approvalsFrame(page: Page) {
 }
 
 async function pickApprovalsFilter(frame: Frame, label: 'Pending' | 'Approved' | 'Rejected') {
-  await frame.locator('.ant-segmented').getByText(label, { exact: true }).click();
+  const wrap = frame.locator('.ant-select[aria-label="Status"]');
+  const cur = (await wrap.locator('.ant-select-selection-item').textContent())?.trim();
+  if (cur === label) return;
+  await wrap.click();
+  await frame.getByRole('option', { name: label, exact: true }).click();
 }
 
 for (const viewport of VIEWPORTS) {
@@ -290,7 +294,7 @@ for (const viewport of VIEWPORTS) {
 
     test('approvals approve persists and reset restores pending', async ({ page }) => {
       const errors = trackErrors(page);
-      const monitor = '27" monitor for the office';
+      const monitor = '27" monitor for prototyping lab';
       await page.goto('/w/lumina/apps/approvals');
       const frame = await approvalsFrame(page);
       await pickApprovalsFilter(frame, 'Pending');
@@ -321,13 +325,13 @@ for (const viewport of VIEWPORTS) {
 
     test('approvals reject requires a reason', async ({ page }) => {
       const errors = trackErrors(page);
-      const title = 'Conference ticket';
+      const title = 'Annual CAD license';
       await page.goto('/w/lumina/apps/approvals');
       const frame = await approvalsFrame(page);
       await pickApprovalsFilter(frame, 'Pending');
       await frame.getByText(title, { exact: false }).click();
       await frame.getByRole('button', { name: 'Reject' }).click();
-      await frame.locator('.ant-drawer-close').click();
+      await expect(frame.getByText('A reason is required to reject')).toBeVisible();
       await pickApprovalsFilter(frame, 'Pending');
       await expect(frame.locator('body')).toContainText(title);
       await frame.getByText(title, { exact: false }).click();
@@ -399,8 +403,14 @@ for (const viewport of VIEWPORTS) {
       await page.goto('/w/lumina/apps/approvals');
       const frame = await demoFrame(page);
       await frame.getByRole('button', { name: 'New request' }).click();
-      await frame.getByRole('dialog').getByLabel('Title').fill('Playwright expense');
-      await frame.getByRole('button', { name: 'Submit' }).click();
+      const dialog = frame.getByRole('dialog');
+      await dialog.getByLabel('Title').fill('Playwright expense');
+      await dialog.getByLabel('Amount').fill('42');
+      await dialog.getByLabel('Category').click();
+      await frame.getByRole('option', { name: 'Other' }).click();
+      await dialog.getByLabel('Cost center').fill('TST-99');
+      await dialog.getByLabel('Needed by').fill('2027-12-01');
+      await dialog.getByRole('button', { name: 'Submit' }).click();
       await expect(frame.locator('body')).toContainText('Playwright expense');
       await page.reload();
       const again = await demoFrame(page);
