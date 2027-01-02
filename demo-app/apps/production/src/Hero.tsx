@@ -16,7 +16,7 @@ export function Floor({ stations }: { stations: Station[] }) {
   return (
     <ul className="pr-floor" aria-label={t('Factory stations')}>
       {stations.map((s, i) => {
-        const st = STATUS[s.status];
+        const st = STATUS[s.status] ?? STATUS.idle;
         const pct = s.plan ? Math.min(100, Math.round(((s.done ?? 0) / s.plan) * 100)) : 0;
         return (
           <li key={s.id} className={`pr-lane pr-${s.status}`} style={{ '--st': st.color } as React.CSSProperties}>

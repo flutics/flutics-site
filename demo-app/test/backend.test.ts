@@ -90,3 +90,14 @@ test('shipping and production lists include Lumina demo rows', () => {
   const wo = rt(db, 'production', 'queries', 'work_orders_list').data.rows;
   assert.ok(wo.length >= 2);
 });
+
+test('demo fixture rows match fields the shell apps read', () => {
+  const db = seed();
+  const stations = rt(db, 'production', 'queries', 'stations_status').data.rows as { name: string; status: string }[];
+  assert.ok(stations.some((r) => r.name === 'Dobra' && r.status === 'running'));
+  const departures = rt(db, 'shipping', 'queries', 'departures_board').data.rows as { volumes: number; destination_city: string }[];
+  assert.equal(departures[0]?.volumes, 4);
+  assert.equal(departures[0]?.destination_city, 'Florianópolis');
+  const orders = rt(db, 'sales', 'queries', 'orders_list').data.rows as { payment_hold: boolean }[];
+  assert.ok(orders.some((r) => r.payment_hold));
+});

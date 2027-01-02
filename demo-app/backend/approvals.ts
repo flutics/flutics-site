@@ -1,7 +1,7 @@
 import { HttpError } from './errors.ts';
 import { TEAM, USER, type ApprovalRequest, type State } from './seed.ts';
 
-const bad = (message: string) => {
+const bad = (message: string): never => {
   throw new HttpError(400, message);
 };
 
@@ -99,7 +99,7 @@ export const approvalActions = {
     if (!DECISIONS.has(decision)) bad('Decision must be approved or rejected');
     if (reason) assertLen(reason, MAX_REASON, 'Reason');
     const rec = db.approval_requests.find((r) => r.id === request_id);
-    if (!rec) bad('Request not found');
+    if (!rec) throw new HttpError(400, 'Request not found');
     if (rec.requester_id === USER.id) bad('You cannot decide your own request');
     if (rec.status !== 'pending') bad('This request was already decided');
     if (decision === 'rejected' && !reason) bad('A reason is required to reject');
