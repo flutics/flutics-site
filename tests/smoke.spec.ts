@@ -96,10 +96,14 @@ async function assertImagesHaveAlt(page: Page) {
   expect(missing, 'images missing alt').toEqual([]);
 }
 
+function liveAppFrame(page: Page): Frame | undefined {
+  return page.frames().find((f) => !f.isDetached() && /\/apps\/[^/]+\/\?/.test(f.url()));
+}
+
 async function demoFrame(page: Page): Promise<Frame> {
   await page.locator('iframe').waitFor({ state: 'attached' });
-  await expect.poll(() => page.frames().find((f) => /\/apps\/[^/]+\/\?/.test(f.url()))?.url() ?? '').not.toBe('');
-  const frame = page.frames().find((f) => /\/apps\/[^/]+\/\?/.test(f.url()));
+  await expect.poll(() => liveAppFrame(page)?.url() ?? '').not.toBe('');
+  const frame = liveAppFrame(page);
   if (!frame) throw new Error('demo app frame did not load');
   await frame.locator('body').waitFor();
   return frame;
@@ -294,7 +298,9 @@ for (const viewport of VIEWPORTS) {
       await expect(reloaded.locator('body')).toContainText(monitor);
       await pickApprovalsFilter(reloaded, 'Pending');
       await expect(reloaded.locator('body')).not.toContainText(monitor);
+      const loaded = page.waitForEvent('load');
       await page.getByRole('button', { name: 'Reset demo' }).click();
+      await loaded;
       await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
       const resetFrame = await approvalsFrame(page);
       await pickApprovalsFilter(resetFrame, 'Approved');
