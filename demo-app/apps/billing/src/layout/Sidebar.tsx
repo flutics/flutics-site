@@ -1,6 +1,8 @@
 import { theme } from 'antd';
+import { t } from '../i18n';
 import { DollarOutlined } from '@ant-design/icons';
 import { Link, config, useAppRoute, useUser } from '@flutics/sdk';
+import { AppSwitcherPopover } from '../flutics-ui';
 import { Avatar, tabular, toneColors } from '../components/ui';
 import { activeKey, useNav } from './nav';
 
@@ -24,7 +26,7 @@ export function Brand() {
         <DollarOutlined />
       </span>
       <div style={{ lineHeight: 1.2 }}>
-        <div style={{ fontWeight: 650, fontSize: 15, color: token.colorText }}>{config.name || 'Faturamento'}</div>
+        <div style={{ fontWeight: 650, fontSize: 15, color: token.colorText }}>{config.name || t('Billing')}</div>
         <div style={{ fontSize: 11.5, color: token.colorTextTertiary }}>Flutics</div>
       </div>
     </div>
@@ -42,9 +44,11 @@ export function Sidebar() {
     <aside className="no-print" style={{ width: 240, flexShrink: 0, background: token.colorBgContainer, borderRight: `1px solid ${token.colorBorderSecondary}` }}>
       <div style={{ position: 'sticky', top: 0, height: '100vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ padding: '18px 18px 14px' }}>
-          <Brand />
+          <AppSwitcherPopover>
+            <Brand />
+          </AppSwitcherPopover>
         </div>
-        <nav aria-label="Navegação principal" style={{ flex: 1, overflowY: 'auto', padding: '4px 10px' }}>
+        <nav aria-label={t('Main navigation')} style={{ flex: 1, overflowY: 'auto', padding: '4px 10px' }}>
           {groups.map((g) => (
             <div key={g.title} style={{ marginBottom: 18 }}>
               <div

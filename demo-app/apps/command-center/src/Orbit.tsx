@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { t } from './i18n';
 import { alertText, describe, FLOWS, NODES, stateText, type Overview, type Slug } from './data';
 import { StatusGlyph } from './status';
 
@@ -89,10 +90,10 @@ export function Orbit({ data, selected, onSelect }: Props) {
           )}
         </svg>
 
-        <div className="cc-hub" role="group" aria-label="Saúde da empresa">
+        <div className="cc-hub" role="group" aria-label={t('Company health')}>
           <span className="cc-hubname">Flutics</span>
           <strong>{summary.index ?? '—'}</strong>
-          <span>{summary.partial ? 'Parcial' : summary.bandLabel}</span>
+          <span>{summary.partial ? t('Partial') : summary.bandLabel}</span>
         </div>
 
         {subsystems.map((s, i) => {
@@ -115,21 +116,23 @@ export function Orbit({ data, selected, onSelect }: Props) {
                     <circle cx="40" cy="40" r="37" className="cc-scorearc" pathLength={100} strokeDasharray={`${s.score} 100`} transform="rotate(-90 40 40)" />
                   )}
                 </svg>
-                <span className="cc-nodeshort">{s.short}</span>
+                {s.label === s.short && <span className="cc-nodeshort">{s.short}</span>}
                 <span className="cc-nodescore">{s.score ?? '—'}</span>
                 <span className="cc-nodeglyph"><StatusGlyph status={s.status} size={20} /></span>
                 {s.alerts > 0 && <span className="cc-chip" title={alertText(s.alerts)}>{s.alerts}</span>}
               </button>
-              <div className="cc-caption" aria-hidden="true">
-                <b className={s.label === s.short ? 'cc-repeat' : undefined}>{s.label}</b>
-                <span>{stateText(s)}</span>
-              </div>
+              {s.label !== s.short && (
+                <div className="cc-caption" aria-hidden="true">
+                  <b>{s.label}</b>
+                  <span>{stateText(s)}</span>
+                </div>
+              )}
             </div>
           );
         })}
       </div>
       <p className="cc-coverage">
-        {summary.known} de {summary.total} áreas com leitura
+        {t('{{known}} of {{total}} areas read', { known: summary.known, total: summary.total })}
       </p>
     </div>
   );

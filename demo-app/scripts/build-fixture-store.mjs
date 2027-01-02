@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { pathToFileURL } from 'node:url';
 
-const SLUGS = ['command-center', 'sales', 'billing', 'inventory', 'shipping', 'production', 'inbox', 'import'];
+const SLUGS = ['approvals', 'command-center', 'sales', 'billing', 'inventory', 'shipping', 'production', 'inbox', 'import'];
 
 const UUID = '10000000-0000-4000-8000-000000000001';
 

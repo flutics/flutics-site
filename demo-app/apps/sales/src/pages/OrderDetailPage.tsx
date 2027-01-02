@@ -1,7 +1,9 @@
+import { t } from '../i18n';
 import { useState } from 'react';
-import { Alert, Button, Popconfirm, Table, Timeline, Typography, theme } from 'antd';
-import { CheckOutlined, DeleteOutlined, EditOutlined, MailOutlined, PrinterOutlined, RightOutlined } from '@ant-design/icons';
-import { DownloadPdf, Link, action, navigateApp, toast, useQuery } from '@flutics/sdk';
+import { Alert, Button, Dropdown, Popconfirm, Table, Timeline, Typography, theme } from 'antd';
+import type { MenuProps } from 'antd';
+import { CheckOutlined, DeleteOutlined, EditOutlined, ExportOutlined, MailOutlined, MoreOutlined, PrinterOutlined, RightOutlined } from '@ant-design/icons';
+import { Link, action, navigateApp, toast, useQuery } from '@flutics/sdk';
 import { openApp, useRefetchOnChange, useRun } from '../flutics-ui';
 import { reserveOrder, shortQtyByLine, waitForReservation } from '../domain/reservation';
 import { LinesTable, type DocLine } from '../components/LinesTable';
@@ -33,9 +35,9 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   const { runTask, busy } = useRun();
   const row = header.rows[0];
 
-  const fallback = queryFallback(header, 'Pedido');
+  const fallback = queryFallback(header, t('Order'));
   if (fallback) return fallback;
-  if (!row) return <EmptyState title="Pedido não encontrado" description="Ele pode ter sido removido." action={{ label: 'Ver pedidos', onClick: () => navigateApp('/') }} />;
+  if (!row) return <EmptyState title={t('Order not found')} description={t('It may have been removed.')} action={{ label: t('View orders'), onClick: () => navigateApp('/') }} />;
 
   const currency = String(row.currency ?? 'BRL');
   const status = String(row.status);
@@ -48,12 +50,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
   const short = availability.rows.some((r) => Number(r.short_qty) > 0);
   // shortcut: availability counts delivered units as unreserved, so lines with any delivery show no pill; subtract deliveries in order_availability to cover them.
   const shortByLine = shortQtyByLine(availability.rows);
+  const firstShort = availability.rows.find((r) => Number(r.short_qty) > 0);
 
   const confirmAndReserve = () =>
     runTask('confirm', async () => {
       await action('confirm_order', { order_id: orderId });
-      toast('Pedido confirmado');
-      toast(await waitForReservation(orderId, 'Reserva solicitada'));
+      toast(t('Order confirmed'));
+      toast(await waitForReservation(orderId, t('Reservation requested')));
     });
   const reserve = () => runTask('reserve', async () => toast(await reserveOrder(orderId)));
   const to = recipient.rows[0]?.email;
@@ -70,17 +73,38 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           throw err;
         }
       },
-      'E-mail na fila de envio',
+      t('Email in the sending queue'),
     );
-  const cancel = () => runTask('cancel', async () => action('cancel_order', { order_id: orderId }), 'Pedido cancelado');
+  const cancel = () => runTask('cancel', async () => action('cancel_order', { order_id: orderId }), t('Order cancelled'));
   const remove = async () => {
-    if (await runTask('delete_order', async () => action('delete_order', { order_id: orderId }), 'Pedido excluído')) navigateApp('/');
+    if (await runTask('delete_order', async () => action('delete_order', { order_id: orderId }), t('Order deleted'))) navigateApp('/');
   };
+
+  const moreMenu: MenuProps['items'] = [
+    { key: 'print', icon: <PrinterOutlined />, label: t('Print/PDF'), onClick: () => window.print() },
+    ...(canSend && to
+      ? [{ key: 'email', icon: <MailOutlined />, label: t('Send by email'), disabled: !!busy, onClick: sendEmail }]
+      : []),
+    ...(open
+      ? [
+          { type: 'divider' as const },
+          {
+            key: 'cancel',
+            danger: true,
+            label: t('Cancel order'),
+            disabled: !!busy,
+            onClick: () => {
+              void cancel();
+            },
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
       <PageHeader
-        back={{ to: '/', label: 'Pedidos' }}
+        back={{ to: '/', label: t('Orders') }}
         title={String(row.number)}
         subtitle={
           <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -91,55 +115,46 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         }
         extra={
           <>
-            <Button data-testid="print-btn" icon={<PrinterOutlined />} onClick={() => window.print()}>
-              Imprimir / PDF
-            </Button>
-            {canBill && (
-              <Button onClick={() => openApp('billing', `/pedidos/${orderId}/faturar`)}>Faturar</Button>
-            )}
-            {canSend && <DownloadPdf document="order" record={orderId}>Baixar PDF</DownloadPdf>}
-            {canSend && (
-              <Button icon={<MailOutlined />} loading={busy === 'email'} disabled={!!busy || !to} title={to ? `Enviar para ${to}` : 'Nenhum contato com e-mail neste pedido'} onClick={sendEmail}>
-                Enviar por e-mail
-              </Button>
-            )}
             {draft && (
               <>
                 <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>
-                  Editar
+                  {t('Edit')}
                 </Button>
                 <Popconfirm
-                  title="Excluir este pedido?"
-                  description="O rascunho e seus itens serão removidos."
-                  okText="Excluir"
+                  title={t('Delete this order?')}
+                  description={t('The draft and its items will be removed.')}
+                  okText={t('Delete')}
                   okButtonProps={{ danger: true }}
-                  cancelText="Voltar"
+                  cancelText={t('Back')}
                   onConfirm={remove}
                 >
                   <Button danger icon={<DeleteOutlined />} loading={busy === 'delete_order'} disabled={!!busy}>
-                    Excluir
+                    {t('Delete')}
+                  </Button>
+                </Popconfirm>
+                <Popconfirm title={t('Confirm the order?')} description={t('Items are locked and inventory is reserved.')} okText={t('Confirm')} cancelText={t('Back')} onConfirm={confirmAndReserve}>
+                  <Button type="primary" icon={<CheckOutlined />} loading={busy === 'confirm'} disabled={!!busy || !lines.rows.length}>
+                    {t('Confirm order')}
                   </Button>
                 </Popconfirm>
               </>
             )}
-            {open && (
-              <Popconfirm title="Cancelar este pedido?" description="A reserva de estoque é liberada." okText="Cancelar pedido" okButtonProps={{ danger: true }} cancelText="Voltar" onConfirm={cancel}>
-                <Button danger loading={busy === 'cancel'} disabled={!!busy}>
-                  Cancelar pedido
-                </Button>
-              </Popconfirm>
-            )}
-            {['confirmed', 'in_fulfillment'].includes(status) && reservation !== 'full' && (
-              <Button type="primary" loading={busy === 'reserve'} disabled={!!busy} onClick={reserve}>
-                Reservar estoque
-              </Button>
-            )}
-            {draft && (
-              <Popconfirm title="Confirmar o pedido?" description="Os itens ficam travados e o estoque é reservado." okText="Confirmar" cancelText="Voltar" onConfirm={confirmAndReserve}>
-                <Button type="primary" icon={<CheckOutlined />} loading={busy === 'confirm'} disabled={!!busy || !lines.rows.length}>
-                  Confirmar pedido
-                </Button>
-              </Popconfirm>
+            {!draft && (
+              <>
+                {['confirmed', 'in_fulfillment'].includes(status) && reservation !== 'full' && (
+                  <Button type="primary" loading={busy === 'reserve'} disabled={!!busy} onClick={reserve}>
+                    {t('Reserve stock')}
+                  </Button>
+                )}
+                {canBill && (
+                  <Button icon={<ExportOutlined />} onClick={() => openApp('billing', `/pedidos/${orderId}/faturar`)}>
+                    {t('Invoice')} ↗
+                  </Button>
+                )}
+                <Dropdown menu={{ items: moreMenu }} trigger={['click']}>
+                  <Button icon={<MoreOutlined />} aria-label={t('More actions')} data-testid="print-btn" />
+                </Dropdown>
+              </>
             )}
           </>
         }
@@ -147,11 +162,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       <div style={{ display: 'grid', gap: 16 }}>
         <Panel>
           <StatGrid min={150}>
-            <Field label="Cliente">{String(row.trade_name ?? row.account_name)}</Field>
+            <Field label={t('Customer')}>{String(row.trade_name ?? row.account_name)}</Field>
             <Field label="Total">{formatMinor(Number(row.total_minor), currency)}</Field>
-            <Field label="Entrega prometida">{formatDatePt(row.promised_date as string)}</Field>
-            <Field label="Contato">{String(row.contact_name ?? '—')}</Field>
-            <Field label="Confirmado em">{formatDatePt(row.confirmed_at as string)}</Field>
+            <Field label={t('Promised delivery')}>{formatDatePt(row.promised_date as string)}</Field>
+            <Field label={t('Contact')}>{String(row.contact_name ?? '—')}</Field>
+            <Field label={t('Confirmed in')}>{formatDatePt(row.confirmed_at as string)}</Field>
           </StatGrid>
           {!!row.notes && (
             <Typography.Paragraph type="secondary" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
@@ -171,6 +186,27 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           loading={lines.loading}
           currency={currency}
           editable={draft}
+          mobileCard={
+            draft
+              ? undefined
+              : (l) => (
+                  <div className="inv-rowcard" style={{ padding: '12px 14px', borderRadius: 12, border: `1px solid ${token.colorBorderSecondary}` }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+                      <span style={{ fontWeight: 600, minWidth: 0 }}>{l.product_name ?? l.product_code}</span>
+                      <StageChip stage={stages.get(l.id)} />
+                    </div>
+                    <div style={{ fontSize: 12, color: token.colorTextSecondary, marginTop: 4 }}>{l.product_code}</div>
+                    <div style={{ marginTop: 8, fontSize: 13, whiteSpace: 'nowrap' }}>
+                      Qtd {formatQty(Number(l.qty), l.uom)} · {formatMinor(l.line_total_minor, currency)}
+                    </div>
+                    {open && !Number(l.delivered_qty) && shortByLine.get(l.id) ? (
+                      <div style={{ marginTop: 6 }}>
+                        <Pill tone="danger">Falta material</Pill>
+                      </div>
+                    ) : null}
+                  </div>
+                )
+          }
           productLink={
             draft
               ? undefined
@@ -185,37 +221,50 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
             draft
               ? []
               : [
-                  { className: 'no-print', title: 'Entregue', dataIndex: 'delivered_qty', align: 'right', render: (v, l) => <span style={tabular}>{formatQty(Number(v), l.uom)}</span> },
-                  { className: 'no-print', title: 'Etapa', key: 'stage', render: (_, l) => <StageChip stage={stages.get(l.id)} /> },
-                  { className: 'no-print', title: 'Estoque', key: 'short', render: (_, l) => (open && !Number(l.delivered_qty) && shortByLine.get(l.id) ? <Pill tone="danger">Falta material</Pill> : null) },
+                  { className: 'no-print', title: t('Delivered'), dataIndex: 'delivered_qty', align: 'right', render: (v, l) => <span style={tabular}>{formatQty(Number(v), l.uom)}</span> },
+                  { className: 'no-print', title: t('Stage'), key: 'stage', render: (_, l) => <StageChip stage={stages.get(l.id)} /> },
+                  { className: 'no-print', title: t('Inventory'), key: 'short', render: (_, l) => (open && !Number(l.delivered_qty) && shortByLine.get(l.id) ? <Pill tone="danger">{t('Lack of material')}</Pill> : null) },
                 ]
           }
         />
 
         <section className="print-only" style={{ marginTop: 16, textAlign: 'right', fontSize: 14 }}>
-          <div>Subtotal {formatMinor(Number(row.subtotal_minor ?? row.total_minor), currency)}</div>
-          {Number(row.discount_minor) > 0 && <div>Desconto −{formatMinor(Number(row.discount_minor), currency)}</div>}
-          {Number(row.tax_minor) > 0 && <div>Impostos {formatMinor(Number(row.tax_minor), currency)}</div>}
-          <div style={{ fontWeight: 650, fontSize: 16 }}>Total {formatMinor(Number(row.total_minor), currency)}</div>
+          <div>{t('Subtotal')} {formatMinor(Number(row.subtotal_minor ?? row.total_minor), currency)}</div>
+          {Number(row.discount_minor) > 0 && <div>{t('Discount')} −{formatMinor(Number(row.discount_minor), currency)}</div>}
+          {Number(row.tax_minor) > 0 && <div>{t('Taxes')} {formatMinor(Number(row.tax_minor), currency)}</div>}
+          <div style={{ fontWeight: 650, fontSize: 16 }}>{t('Total')} {formatMinor(Number(row.total_minor), currency)}</div>
         </section>
 
         {!draft && (
           <div className="no-print" style={{ minWidth: 0 }}>
-            <Panel title="Materiais e reserva" padded={false} style={{ overflow: 'hidden' }}>
-              {short && open && <Alert banner type="warning" message="Faltam materiais. Receba no Estoque e reserve de novo." />}
+            <Panel title={t('Materials and reserve')} padded={false} style={{ overflow: 'hidden' }}>
+              {short && open && (
+                <Alert
+                  banner
+                  type="warning"
+                  message={t('Materials are missing. Receive in Stock and reserve again.')}
+                  action={
+                    firstShort?.sku ? (
+                      <Button type="link" size="small" icon={<ExportOutlined />} onClick={() => openApp('inventory', `/item/${encodeURIComponent(firstShort.sku)}`)}>
+                        {t('Open in Stock ↗')}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )}
               <Table<AvailRow>
                 rowKey={(r) => `${r.order_line_id}-${r.item_id}`}
                 dataSource={availability.rows}
                 loading={availability.loading}
                 pagination={false}
                 scroll={{ x: 640 }}
-                locale={{ emptyText: availability.error ? 'Não foi possível consultar o Estoque.' : 'Sem requisitos de material.' }}
+                locale={{ emptyText: availability.error ? t('Unable to consult Stock.') : t('No material requirements.') }}
                 columns={[
                   { title: 'Material', key: 'item', render: (_, r) => `${r.sku ?? ''} ${r.item_name ?? ''}` },
-                  { title: 'Necessário', dataIndex: 'qty_required', align: 'right', render: (v) => <span style={tabular}>{formatQty(Number(v))}</span> },
-                  { title: 'Reservado', dataIndex: 'reserved', align: 'right', render: (v) => <span style={tabular}>{formatQty(Number(v))}</span> },
-                  { title: 'Disponível', dataIndex: 'available', align: 'right', render: (v) => <span style={tabular}>{formatQty(Number(v))}</span> },
-                  { title: 'Falta', dataIndex: 'short_qty', align: 'right', render: (v) => <span style={{ ...tabular, color: Number(v) > 0 ? token.colorError : undefined }}>{formatQty(Number(v))}</span> },
+                  { title: t('Required'), dataIndex: 'qty_required', align: 'right', render: (v) => <span style={tabular}>{formatQty(Number(v))}</span> },
+                  { title: t('Reserved'), dataIndex: 'reserved', align: 'right', render: (v) => <span style={tabular}>{formatQty(Number(v))}</span> },
+                  { title: t('Available'), dataIndex: 'available', align: 'right', render: (v) => <span style={tabular}>{formatQty(Number(v))}</span> },
+                  { title: t('Missing'), dataIndex: 'short_qty', align: 'right', render: (v) => <span style={{ ...tabular, color: Number(v) > 0 ? token.colorError : undefined }}>{formatQty(Number(v))}</span> },
                 ]}
               />
             </Panel>
@@ -224,7 +273,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
 
         {emails.rows.length > 0 && (
           <div className="no-print" style={{ minWidth: 0 }}>
-            <Panel title="E-mails ao cliente" padded={false} style={{ overflow: 'hidden' }}>
+            <Panel title={t('Customer emails')} padded={false} style={{ overflow: 'hidden' }}>
               <EmailLog rows={emails.rows} />
             </Panel>
           </div>
@@ -232,7 +281,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
 
         {events.rows.length > 0 && (
           <div className="no-print" style={{ minWidth: 0 }}>
-            <Panel title="Histórico">
+            <Panel title={t('History')}>
               <Timeline
                 style={{ marginBottom: -24 }}
                 items={events.rows.map((e) => ({

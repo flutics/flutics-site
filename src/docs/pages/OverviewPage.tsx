@@ -35,7 +35,7 @@ export function OverviewPage() {
           skills.
         </li>
         <li>
-          <a href={DEMO_URL}>Try the demo</a> — open the hosted Business Suite without installing anything.
+          <a href={DEMO_URL}>Try the demo</a> — open the hosted Approvals starter app and the Business Suite sample in your browser.
         </li>
       </ul>
 
@@ -76,7 +76,7 @@ flutics publish`}
         </li>
         <li>
           <Link to="/docs/dolibarr-migration">Migrating from Dolibarr</Link> — import the nine entity CSVs plus opening
-          stock into Sales, Inventory, and Billing safely.
+          stock into Sales, Inventory, and Billing.
         </li>
       </ul>
 

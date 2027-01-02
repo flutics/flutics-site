@@ -1,27 +1,35 @@
 import type { ReactNode } from 'react';
 import { ConfigProvider, theme } from 'antd';
+import { useLocale } from '@flutics/sdk';
 import { MessageOutlined } from '@ant-design/icons';
 import {
-  fluticsFormValidateMessages,
   fluticsPageMainStyle,
-  fluticsPtBrLocale,
   fluticsShellCss,
+  antdLocale,
+  validateMessages,
   isDarkToken,
   useBreakpoint,
+  AppSwitcherPopover,
 } from '../flutics-ui';
 import { Brand, Sidebar } from './Sidebar';
 import { MobileTabBar } from './MobileTabBar';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { token } = theme.useToken();
+  const locale = useLocale();
   const dark = isDarkToken(token);
   const mobile = useBreakpoint(767);
-  const brand = <Brand icon={<MessageOutlined />} fallbackName="Inbox" />;
+  const brand = (
+    <AppSwitcherPopover>
+      <Brand icon={<MessageOutlined />} fallbackName="Inbox" />
+    </AppSwitcherPopover>
+  );
 
   return (
     <ConfigProvider
-      locale={fluticsPtBrLocale}
-      form={{ validateMessages: fluticsFormValidateMessages }}
+      key={locale}
+      locale={antdLocale(locale)}
+      form={{ validateMessages: validateMessages(locale) }}
       theme={{
         components: {
           Table: { cellPaddingBlock: 13, cellPaddingInline: 16, headerBorderRadius: 0, rowHoverBg: dark ? '#1b2130' : '#F7FAF9' },

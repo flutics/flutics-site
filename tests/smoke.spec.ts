@@ -96,10 +96,14 @@ async function assertImagesHaveAlt(page: Page) {
   expect(missing, 'images missing alt').toEqual([]);
 }
 
+function liveAppFrame(page: Page): Frame | undefined {
+  return page.frames().find((f) => !f.isDetached() && /\/apps\/[^/]+\/\?/.test(f.url()));
+}
+
 async function demoFrame(page: Page): Promise<Frame> {
   await page.locator('iframe').waitFor({ state: 'attached' });
-  await expect.poll(() => page.frames().find((f) => /\/apps\/[^/]+\/\?/.test(f.url()))?.url() ?? '').not.toBe('');
-  const frame = page.frames().find((f) => /\/apps\/[^/]+\/\?/.test(f.url()));
+  await expect.poll(() => liveAppFrame(page)?.url() ?? '').not.toBe('');
+  const frame = liveAppFrame(page);
   if (!frame) throw new Error('demo app frame did not load');
   await frame.locator('body').waitFor();
   return frame;
@@ -114,6 +118,32 @@ async function assertDemoFrame(frame: Frame) {
   const text = await frame.locator('body').innerText();
   expect(text).not.toMatch(FORBIDDEN);
   expect(text).not.toMatch(FROZEN_APPS);
+}
+
+async function assertDemoBar(page: Page) {
+  const bar = page.locator('.demo-bar');
+  await expect(bar).toBeVisible();
+  const barBox = await bar.boundingBox();
+  expect(barBox).not.toBeNull();
+  for (const loc of [
+    bar.getByRole('link', { name: 'Business Suite' }),
+    bar.getByRole('link', { name: 'Approvals', exact: true }),
+    bar.getByRole('button', { name: 'Reset demo' }),
+  ]) {
+    await expect(loc).toBeVisible();
+    const box = await loc.boundingBox();
+    expect(box, 'demo bar control should have a box').not.toBeNull();
+    expect(box!.y, 'control clipped above demo bar').toBeGreaterThanOrEqual(barBox!.y - 1);
+    expect(box!.y + box!.height, 'control clipped below demo bar').toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
+  }
+}
+
+async function approvalsFrame(page: Page) {
+  return demoFrame(page);
+}
+
+async function pickApprovalsFilter(frame: Frame, label: 'Pending' | 'Approved' | 'Rejected') {
+  await frame.locator('.ant-segmented').getByText(label, { exact: true }).click();
 }
 
 for (const viewport of VIEWPORTS) {
@@ -148,8 +178,7 @@ for (const viewport of VIEWPORTS) {
       expect(bodyText).not.toMatch(/\bsafely\b/i);
       await expect(page.locator('#resources a[href="/docs/dolibarr-migration"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/build-an-app"]')).toBeVisible();
-      await expect(page.locator('#hero-demo-note')).toContainText(/Business Suite sample/i);
-      await expect(page.locator('#hero-demo-note')).toContainText(/Portuguese/i);
+      await expect(page.locator('#hero-demo-note')).toHaveCount(0);
       await expect(page.locator('#resources a[href="/docs/admin/self-hosting"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/admin/mcp"]')).toBeVisible();
       await expect(page.locator('#resources a[href="/docs/admin/self-hosting"] em')).toHaveText('Read guide');
@@ -220,135 +249,153 @@ for (const viewport of VIEWPORTS) {
       }
     });
 
-    test('demo home shows KPI strip, folders and a viewer share', async ({ page }) => {
+    test('live demo opens approvals in English with suite links in the bar', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/home');
-      await expect(page.locator('.kpi .panel').filter({ hasText: 'Folders' })).toContainText('3');
-      await expect(page.locator('.kpi .panel').filter({ hasText: 'Shared with me' })).toContainText('1');
-      await expect(page.locator('body')).toContainText('Order-to-cash');
-      await expect(page.locator('body')).toContainText('Procure-to-pay');
-      await expect(page.locator('body')).toContainText('Field catalog');
-      await expect(page.locator('body')).toContainText('Viewer');
-      await expect(page.locator('body')).toContainText('published Billing');
+      await page.goto('/demo');
+      await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
+      await assertDemoBar(page);
+      await expect(page.locator('.demo-bar').getByRole('link', { name: 'Approvals', exact: true })).toHaveAttribute('aria-current', 'page');
+      const frame = await demoFrame(page);
+      await expect(frame.getByRole('heading', { name: 'Approvals' })).toBeVisible();
+      await expect(frame.locator('body')).toContainText('Conference ticket');
+      await expect(frame.locator('body')).toContainText('Pending');
+      await page.locator('.demo-bar').getByRole('link', { name: 'Business Suite' }).click();
+      await expect(page).toHaveURL(/\/w\/lumina\/home/);
+      await expect(page.locator('.demo-bar').getByRole('link', { name: 'Business Suite' })).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('body')).toContainText('Sales');
+      await expect(page.locator('body')).toContainText('Order to cash');
+      await assertDemoBar(page);
+      await page.locator('.demo-bar').getByRole('link', { name: 'Approvals', exact: true }).click();
+      await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
       await assertPageHealthy(page, errors);
     });
 
-    test('reset demo restores folders and undoes sample edits', async ({ page }) => {
+    test('demo home shows KPI strip and Lumina folders', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/sales-crm');
-      const frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: 'Quotes' }).click();
-      await frame.getByRole('button', { name: 'Convert to order' }).first().click();
-      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
-      await page.getByRole('button', { name: 'Reset demo' }).click();
-      await page.waitForURL(/\/w\/alder\/home$/);
+      await page.goto('/w/lumina/home');
       await expect(page.locator('.kpi .panel').filter({ hasText: 'Folders' })).toContainText('3');
-      await expect(page.locator('body')).toContainText('Field catalog');
-      await page.goto('/w/alder/apps/sales-crm');
-      const resetFrame = await demoFrame(page);
-      await resetFrame.getByRole('tab', { name: 'Quotes' }).click();
-      await expect(resetFrame.locator('body')).not.toContainText(/SO-\d{4}-0307/);
+      await expect(page.locator('body')).toContainText('Order to cash');
+      await expect(page.locator('body')).toContainText('Operations');
+      await assertPageHealthy(page, errors);
+    });
+
+    test('approvals approve persists and reset restores pending', async ({ page }) => {
+      const errors = trackErrors(page);
+      const monitor = '27" monitor for the office';
+      await page.goto('/w/lumina/apps/approvals');
+      const frame = await approvalsFrame(page);
+      await pickApprovalsFilter(frame, 'Pending');
+      await expect(frame.locator('body')).toContainText(monitor);
+      await frame.getByText('monitor', { exact: false }).click();
+      await frame.getByRole('button', { name: 'Approve' }).click();
+      await pickApprovalsFilter(frame, 'Pending');
+      await expect(frame.locator('body')).not.toContainText(monitor);
+      await pickApprovalsFilter(frame, 'Approved');
+      await expect(frame.locator('body')).toContainText(monitor);
+      await page.reload();
+      const reloaded = await approvalsFrame(page);
+      await pickApprovalsFilter(reloaded, 'Approved');
+      await expect(reloaded.locator('body')).toContainText(monitor);
+      await pickApprovalsFilter(reloaded, 'Pending');
+      await expect(reloaded.locator('body')).not.toContainText(monitor);
+      const loaded = page.waitForEvent('load');
+      await page.getByRole('button', { name: 'Reset demo' }).click();
+      await loaded;
+      await expect(page).toHaveURL(/\/w\/lumina\/apps\/approvals/);
+      const resetFrame = await approvalsFrame(page);
+      await pickApprovalsFilter(resetFrame, 'Approved');
+      await expect(resetFrame.locator('body')).not.toContainText(monitor);
+      await pickApprovalsFilter(resetFrame, 'Pending');
+      await expect(resetFrame.locator('body')).toContainText(monitor);
+      await assertPageHealthy(page, errors);
+    });
+
+    test('approvals reject requires a reason', async ({ page }) => {
+      const errors = trackErrors(page);
+      const title = 'Conference ticket';
+      await page.goto('/w/lumina/apps/approvals');
+      const frame = await approvalsFrame(page);
+      await pickApprovalsFilter(frame, 'Pending');
+      await frame.getByText(title, { exact: false }).click();
+      await frame.getByRole('button', { name: 'Reject' }).click();
+      await frame.locator('.ant-drawer-close').click();
+      await pickApprovalsFilter(frame, 'Pending');
+      await expect(frame.locator('body')).toContainText(title);
+      await frame.getByText(title, { exact: false }).click();
+      await frame.getByLabel('Decision reason').fill('Not in this quarter budget');
+      await frame.getByRole('button', { name: 'Reject' }).click();
+      await pickApprovalsFilter(frame, 'Pending');
+      await expect(frame.locator('body')).not.toContainText(title);
+      await pickApprovalsFilter(frame, 'Rejected');
+      await expect(frame.locator('body')).toContainText(title);
       await assertPageHealthy(page, errors);
     });
 
     test('demo workspace lists the Business Suite apps', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/demo');
-      await expect(page).toHaveURL(/\/w\/alder\/home$/);
-      for (const name of ['Command Center', 'Sales CRM', 'Billing', 'Inventory', 'Dolibarr Import', 'Manifest Studio']) {
+      await page.goto('/w/lumina/home');
+      for (const name of ['Command Center', 'Sales', 'Billing', 'Inventory', 'Import', 'Inbox']) {
         await expect(page.locator('body')).toContainText(name);
       }
       const body = await page.locator('body').innerText();
       expect(body).not.toMatch(FROZEN_APPS);
+      expect(body).not.toMatch(/Iluminação Ltda/);
       await assertPageHealthy(page, errors);
     });
 
-    test('demo command center KPIs and onboarding checklist', async ({ page }) => {
+    test('demo command center shows onboarding checklist', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/command-center');
+      await page.goto('/w/lumina/apps/command-center');
       const frame = await demoFrame(page);
-      await expect(frame.locator('body')).toContainText('Open pipeline');
-      await expect(frame.locator('body')).toContainText('Getting started');
-      await expect(frame.locator('body')).toContainText('1 of 6 complete');
-      await frame.getByRole('checkbox', { name: 'Preview a Dolibarr CSV map' }).click();
-      await expect(frame.locator('body')).toContainText('2 of 6 complete');
+      await expect(frame.locator('body')).toContainText(/Getting started|First steps/i);
+      await expect(frame.getByRole('link', { name: 'Import from Dolibarr' })).toBeVisible();
       await assertDemoFrame(frame);
       await assertPageHealthy(page, errors);
     });
 
-    test('demo sales quotes convert and billing reconciles a statement', async ({ page }) => {
+    test('demo sales billing inventory import samples and navigation', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/sales-crm');
+      await page.goto('/w/lumina/apps/sales/orcamentos');
       let frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: 'Quotes' }).click();
-      await frame.getByRole('button', { name: 'Convert to order' }).first().click();
-      await expect(frame.locator('body')).toContainText('Order SO-');
-      await expect(frame.locator('body')).toContainText(/Order SO-\d{4}-0307/);
-      await frame.getByRole('tab', { name: 'Orders' }).click();
-      await expect(frame.locator('body')).toContainText(/SO-\d{4}-0307/);
+      await expect(frame.locator('body')).toContainText('OR-26-0091');
+      await expect(frame.locator('body')).toContainText('Hotel Serra Azul');
+      await frame.getByRole('link', { name: 'Pipeline' }).click();
+      await expect(frame.locator('body')).toContainText(/Negotiation|Proposal|Pipeline/i);
       await assertDemoFrame(frame);
 
-      await page.goto('/w/alder/apps/billing');
+      await page.goto('/w/lumina/apps/billing/creditos');
       frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: 'Credit notes' }).click();
-      await frame.getByRole('button', { name: 'Issue credit note' }).click();
-      const dialog = frame.getByRole('dialog');
-      await dialog.locator('.ant-select-selector').click();
-      await frame.locator('.ant-select-item-option').filter({ hasText: 'INV-2026-0220' }).click();
-      await dialog.locator('input[role="spinbutton"]').fill('500');
-      await dialog.locator('textarea').fill('Scratch credit');
-      await dialog.getByRole('button', { name: 'Issue credit note' }).click();
-      await expect(frame.locator('body')).toContainText(/CN-\d{4}-0042/);
-      await frame.getByRole('tab', { name: 'Bank reconciliation' }).click();
-      await frame.getByRole('button', { name: 'Match' }).first().click();
-      await expect(frame.locator('body')).toContainText('3 (1 suggested)');
-      await frame.getByRole('button', { name: 'Load OFX sample' }).click();
-      await frame.getByRole('button', { name: 'Preview transactions' }).click();
-      await frame.getByRole('button', { name: 'Add 1 to statement' }).click();
-      await expect(frame.locator('body')).toContainText('REC-2026-0444');
+      await expect(frame.locator('body')).toContainText('NC-26-0001');
+      await expect(frame.locator('body')).toContainText('Hotel Serra Azul');
+      await assertDemoFrame(frame);
+
+      await page.goto('/w/lumina/apps/inventory');
+      frame = await demoFrame(page);
+      await expect(frame.locator('body')).toContainText('DV-LIS');
+      await frame.getByPlaceholder('Search SKU or name').fill('DV-LIS');
+      await expect(frame.locator('body')).toContainText('Difusor vidro opalino Lis');
+      await assertDemoFrame(frame);
+
+      await page.goto('/w/lumina/apps/import');
+      frame = await demoFrame(page);
+      await expect(frame.locator('body')).toContainText('Customers');
+      await expect(frame.locator('body')).toContainText('Products');
+      await expect(frame.locator('body')).toContainText('Supplier bills');
       await assertDemoFrame(frame);
       await assertPageHealthy(page, errors);
     });
 
-    test('demo inventory 3-way match, Dolibarr mapping and Manifest Studio', async ({ page }) => {
+    test('approvals create and reload keeps the new request', async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto('/w/alder/apps/inventory');
-      let frame = await demoFrame(page);
-      await frame.getByRole('tab', { name: '3-way match' }).click();
-      await expect(frame.locator('body')).toContainText('BILL-HG-1044');
-      await expect(frame.locator('body')).toContainText('Price variance');
-      await frame.getByRole('button', { name: 'Approve bill' }).click();
-      await expect(frame.locator('body')).toContainText('Approved');
-      await expect(frame.locator('body')).not.toContainText('Price variance');
-      await assertDemoFrame(frame);
-
-      await page.goto('/w/alder/apps/dolibarr-import');
-      frame = await demoFrame(page);
-      for (const label of ['Customers', 'Contacts', 'Products', 'Suppliers', 'Quotes', 'Orders', 'Invoices', 'Payments', 'Supplier bills']) {
-        await expect(frame.locator('body')).toContainText(label);
-      }
-      await frame.getByRole('button', { name: 'Analyze files' }).click();
-      await expect(frame.locator('body')).toContainText('Dry run complete');
-      await frame.getByText('Products').first().click();
-      await expect(frame.locator('body')).toContainText('Column mapping · Products → products');
-      await assertDemoFrame(frame);
-
-      await page.goto('/w/alder/apps/manifest-studio');
-      frame = await demoFrame(page);
-      await expect(frame.locator('body')).toContainText('Manifest valid');
-      await frame.getByRole('button', { name: 'Add a priority field to deals' }).click();
-      await expect(frame.getByRole('columnheader', { name: 'Priority' })).toBeVisible();
-      const editor = frame.getByLabel('flutics.yaml manifest source');
-      const before = await editor.inputValue();
-      expect(before).toContain('priority:');
-      await editor.fill(before.replace(/^      close_date:.*\n/m, ''));
-      await expect(frame.getByRole('columnheader', { name: 'Close date' })).toHaveCount(0);
-      await editor.fill('tables:\n  deals: [');
-      await expect(frame.locator('body')).toContainText('Invalid YAML');
-      await expect(frame.locator('body')).toContainText('Fix the manifest to update the preview');
-      await frame.getByRole('button', { name: /Reset manifest/ }).click();
-      await expect(frame.getByRole('columnheader', { name: 'Title' })).toBeVisible();
-      await assertDemoFrame(frame);
+      await page.goto('/w/lumina/apps/approvals');
+      const frame = await demoFrame(page);
+      await frame.getByRole('button', { name: 'New request' }).click();
+      await frame.getByRole('dialog').getByLabel('Title').fill('Playwright expense');
+      await frame.getByRole('button', { name: 'Submit' }).click();
+      await expect(frame.locator('body')).toContainText('Playwright expense');
+      await page.reload();
+      const again = await demoFrame(page);
+      await expect(again.locator('body')).toContainText('Playwright expense');
       await assertPageHealthy(page, errors);
     });
 
@@ -451,6 +498,26 @@ for (const viewport of VIEWPORTS) {
           .poll(() => page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top))
           .toBeGreaterThanOrEqual(72);
         expect(await page.evaluate(() => document.getElementById('contact')!.getBoundingClientRect().top)).toBeLessThanOrEqual(120);
+      });
+
+      test('demo bar shows reset failure message when storage write fails', async ({ page }) => {
+        await page.addInitScript(() => {
+          const origPut = IDBObjectStore.prototype.put;
+          IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: unknown[]) {
+            if ((window as unknown as { __failDemoReset?: boolean }).__failDemoReset) {
+              throw new Error('demo reset blocked');
+            }
+            return origPut.apply(this, args);
+          };
+        });
+        await page.goto('/w/lumina/apps/approvals');
+        await page.evaluate(() => {
+          (window as unknown as { __failDemoReset: boolean }).__failDemoReset = true;
+        });
+        await page.locator('.demo-bar').getByRole('button', { name: 'Reset demo' }).click();
+        await expect(page.locator('.demo-bar')).toContainText('Reset failed');
+        const box = await page.locator('#demo-note').boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThan(0);
       });
     }
   });

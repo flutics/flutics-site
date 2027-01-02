@@ -1,19 +1,26 @@
 manifest: 1
 name: Inbox
 slug: inbox
-version: 0.9.18
-description: DMs e comentários do Instagram, Facebook e WhatsApp, ligados a Vendas.
+version: 0.9.21
+description: Instagram, Facebook, and WhatsApp DMs and comments linked to Sales.
+labels:
+  en:
+    name: "Inbox"
+    description: "Instagram, Facebook, and WhatsApp DMs and comments linked to Sales."
+  pt-BR:
+    name: "Inbox"
+    description: "DMs e comentários do Instagram, Facebook e WhatsApp, ligados a Vendas."
 category: Communication
 color: "#0e7490"
 toolchain: "2026.10"
 owners: [group:sales-manager, group:ops-admin]
 groups:
   - name: ops-admin
-    description: Administração de operações
+    description: Operations administration
   - name: sales-manager
-    description: Aprovações comerciais e gestão do pipeline
+    description: Commercial approvals and pipeline management
   - name: sales
-    description: Equipe comercial
+    description: Sales team
 agent: all
 permissions: [integrations:send]
 
@@ -21,7 +28,7 @@ permissions: [integrations:send]
 secrets:
   - name: meta_broker
     optional: true
-    description: Eventos Meta do broker; o segredo é exigido pelo contrato de hook.
+    description: Meta broker events; the hook contract requires the secret.
 
 integrations:
   - provider: meta
@@ -470,7 +477,7 @@ tables:
     rls:
       select: "has_group('sales') or has_group('sales-manager') or has_group('viewer') or has_group('ops-admin')"
       insert: "has_group('sales-manager') or has_group('ops-admin')"
-      update: "has_group('sales') or has_group('sales-manager') or has_group('ops-admin')"
+      update: "has_group('sales-manager') or has_group('ops-admin')"
       delete: "has_group('sales-manager') or has_group('ops-admin')"
 
   participants:
@@ -1138,7 +1145,6 @@ actions:
     description: Cadastra ou edita um canal (o token fica no cofre; aqui vai só o nome do segredo).
     kind: merge_data
     upsert: true
-    require: sales-manager
     table: channels
     args:
       id: { optional: true, description: "Canal; para criar, informe um UUID novo." }
@@ -1153,7 +1159,6 @@ actions:
     description: Cria ou atualiza resposta pronta.
     kind: merge_data
     upsert: true
-    require: sales-manager
     table: canned_replies
     args:
       id: { optional: true, description: "Id do registro; para criar, informe um UUID novo." }

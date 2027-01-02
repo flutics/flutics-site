@@ -64,25 +64,29 @@ The form posts to `functions/api/contact.ts`, which Cloudflare Pages deploys wit
 
 ## Demo
 
-The demo at [flutics.com/demo](https://flutics.com/demo) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the **Lumina Bronze** workspace (fictional, pt-BR by default; use the shell locale switch for English) with the Business Suite apps vendored from [flutics-apps](https://github.com/flutics/flutics-apps): Command Center, Sales, Billing, Inventory, Shipping, Production, Inbox and Import. Versions and commits are recorded in `demo-app/apps/SOURCE.json` and `demo-app/shell/SOURCE.json`.
+The demo at [flutics.com/demo](https://flutics.com/demo) is the Flutics workspace shell and app toolchain, with `/api/v1` answered in the browser and all data kept in IndexedDB. It opens the **Approvals** starter app in English (from the `approvals` template in [flutics/flutics](https://github.com/flutics/flutics)), with the shell in English by default. The demo bar links to the **Lumina Bronze** Business Suite sample vendored from [flutics-apps](https://github.com/flutics/flutics-apps): English app screens (`labels.en` / i18n) with fictional Brazilian sample records (company names, SKUs, and amounts as seeded in each app’s fixtures). `/business-suite` opens the suite home directly. Versions and commits are in `demo-app/apps/SOURCE.json` and `demo-app/shell/SOURCE.json`.
 
 | Path | What it is |
 |---|---|
 | `demo-app/shell/` | Build output of the shell and toolchain from the public `flutics/flutics` repo. `SOURCE.json` records the commit. Do not edit by hand. |
 | `demo-app/backend/` | The in-browser backend: seed data, fixture-backed API handlers, IndexedDB storage and the demo bar. |
-| `demo-app/apps/` | Vendored Business Suite apps (manifest + `src/`). |
+| `demo-app/apps/` | Vendored apps: `approvals` (English, from core template) plus Business Suite manifests and `src/`. |
 
 ```bash
 npm run dev:demo     # build, then serve on http://127.0.0.1:5174
 npm run build:demo   # site-output/demo
 npm run preview:demo # serve site-output/demo on http://127.0.0.1:4174
 npm --prefix demo-app test
-# Refresh shell + apps (one command; clones not required if you pass checkouts):
+# Refresh shell + Business Suite apps (one command; clones not required if you pass checkouts):
 node demo-app/scripts/refresh-demo.mjs <flutics checkout> <flutics-apps checkout> [shell-ref] [apps-ref]
 ```
+
+`vendor-apps.mjs` overwrites only the Business Suite slugs and **keeps** the `approvals` entry in `demo-app/apps/SOURCE.json`. Refresh **Approvals** separately from [flutics/flutics](https://github.com/flutics/flutics) (`internal/scaffold` `approvals` template at the commit you ship): update `demo-app/apps/approvals/` (`flutics.yaml`, `src/`, fixtures) and bump the `approvals` block in `SOURCE.json` (`repo`, `version`, `commit`). Reconcile `demo-app/backend/approvals.ts` with the template rules if handlers change.
+
+The demo build applies the same `formatDate` fix as [flutics#277](https://github.com/flutics/flutics/pull/277) to the vendored toolchain `@flutics/sdk` (`demo-app/scripts/build.mjs` writes `sdk.js` over `sdk-core.js`: `o.timeStyle ? toLocaleString : toLocaleDateString`). Until the vendored shell is rebuilt from a core commit that includes #277, the shell bundle can still call Intl with `timeStyle` in settings UI (for example invite expiry); refresh `demo-app/shell/` via `vendor-shell.mjs` after that lands — do not edit minified `shell/web` assets by hand.
 
 It is not a hosted Flutics server. There is no real session, SSO, row-level security, MCP, separate content domain, or file and webhook pipeline. Queries are JavaScript stand-ins backed by `fixture-store.json` (built from each app’s test fixtures). **Reset demo** restores the sample data.
 
 ## Copy rules
 
-English (en-US) throughout. Lead with internal apps first: teams and agents build and run tools on Postgres with shared permissions and an audit log. Business Suite is a **Pilot** sample (order-to-cash / procure-to-pay), not the product headline — full module copy lives on `/business-suite`. Keep manifest/CLI detail in docs and Resources. Say honestly that the browser demo opens the Business Suite workspace (Lumina Bronze sample data, pt-BR default). Marketplace and Publisher URLs live in `src/config.ts`. No prices, testimonials, or customer logos. Do not use “safely” or “safe” in marketing copy until an outside security test is published. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.
+English (en-US) throughout. Lead with internal apps first: teams and agents build and run tools on Postgres with shared permissions and an audit log. Business Suite is a **Pilot** sample (order-to-cash / procure-to-pay), not the product headline — full module copy lives on `/business-suite`. Keep manifest/CLI detail in docs and Resources. The live demo opens the English Approvals app; the suite sample (English UI, Portuguese fictional records) is one click away in the demo bar. Marketplace and Publisher URLs live in `src/config.ts`. No prices, testimonials, or customer logos. Do not use “safely” or “safe” in marketing copy until an outside security test is published. Say “BI”, not analytics. The only email address is hello@flutics.com. Fictional demo data only.
