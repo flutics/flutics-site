@@ -12,7 +12,7 @@ export type ApprovalRequest = {
   cost_center: string;
   needed_by: string;
   submitted_at: string;
-  requester_id: string;
+  requester_id: string | null;
   requester_name: string | null;
   sample: boolean;
   status: 'pending' | 'approved' | 'rejected';
@@ -44,7 +44,7 @@ export function utcDaysAgo(days: number, now: number): string {
   const d = new Date(now);
   d.setUTCDate(d.getUTCDate() - days);
   d.setUTCHours(10, 0, 0, 0);
-  return d.toISOString();
+  return new Date(Math.min(d.getTime(), now)).toISOString();
 }
 
 type RowSpec = {

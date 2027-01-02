@@ -30,7 +30,7 @@ function weekStartUtcMs(now = Date.now()) {
 }
 
 function requesterName(r: ApprovalRequest): string | null {
-  return names.get(r.requester_id) ?? r.requester_name;
+  return (r.requester_id && names.get(r.requester_id)) || r.requester_name;
 }
 
 function listRow(r: ApprovalRequest): Row {
@@ -96,6 +96,15 @@ function parseAmount(raw: unknown): number {
   return amount;
 }
 
+function parseDate(raw: unknown): string {
+  const value = String(raw ?? '').trim();
+  const d = new Date(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) {
+    bad('Needed by must be a date like 2027-01-31');
+  }
+  return value;
+}
+
 export const approvalQueries = {
   queue_summary(db: State, args: Row): Row[] {
     const category = args.category == null || args.category === '' ? null : String(args.category);
@@ -117,16 +126,12 @@ export const approvalQueries = {
       return t >= weekStart;
     }).length;
 
-    let oldest_wait_days: number | null = null;
+    let oldest_submitted_at: string | null = null;
     let oldest_title: string | null = null;
     if (pending.length) {
       const oldest = pending.reduce((a, b) => (a.submitted_at < b.submitted_at ? a : b));
       oldest_title = oldest.title;
-      const submitted = new Date(oldest.submitted_at);
-      const today = new Date();
-      const dayMs = 86_400_000;
-      oldest_wait_days = Math.max(0, Math.floor((Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
-        - Date.UTC(submitted.getUTCFullYear(), submitted.getUTCMonth(), submitted.getUTCDate())) / dayMs));
+      oldest_submitted_at = oldest.submitted_at;
     }
 
     const totals = new Map<string, number>();
@@ -144,7 +149,7 @@ export const approvalQueries = {
       waiting_count: pending.length,
       approved_week,
       rejected_week,
-      oldest_wait_days,
+      oldest_submitted_at,
       oldest_title,
       has_sample,
       waiting_totals,
@@ -170,16 +175,15 @@ export const approvalQueries = {
   },
 
   request_events(db: State, args: Row): Row[] {
-    let request_id = String(args.request_id ?? '');
-    // The smoke test calls each query without arguments; use the first request then.
-    if (!request_id) request_id = db.approval_requests[0]?.id ?? '';
-    if (!request_id) return [];
+    const request_id = String(args.request_id ?? '');
+    if (!request_id) bad('request_id is required');
     return db.approval_events
       .filter((e) => e.request_id === request_id)
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .slice(0, 100)
       .map((e) => ({
         id: e.id,
+        request_id: e.request_id,
         kind: e.kind,
         actor: e.actor_id ? (names.get(e.actor_id) ?? e.actor_name) : e.actor_name,
         reason: e.reason,
@@ -217,8 +221,7 @@ export const approvalActions = {
     const cost_center = String(args.cost_center ?? '').trim();
     if (!cost_center) bad('Cost center is required');
     assertLen(cost_center, MAX_COST, 'Cost center');
-    const needed_by = String(args.needed_by ?? '').trim();
-    if (!needed_by) bad('Needed by is required');
+    const needed_by = parseDate(args.needed_by);
 
     const now = new Date().toISOString();
     const rec: ApprovalRequest = {
@@ -289,10 +292,12 @@ export const approvalActions = {
     const cost_center = String(args.cost_center ?? '').trim();
     if (!cost_center) bad('Cost center is required');
     assertLen(cost_center, MAX_COST, 'Cost center');
-    const needed_by = String(args.needed_by ?? '').trim();
-    const submitted_at = String(args.submitted_at ?? '');
+    const needed_by = parseDate(args.needed_by);
+    const submitted = Date.parse(String(args.submitted_at ?? ''));
+    if (Number.isNaN(submitted)) bad('Submitted at must be a date and time');
+    const submitted_at = new Date(submitted).toISOString();
     const requester_name = String(args.requester_name ?? '').trim();
-    if (!submitted_at || !requester_name) bad('Invalid sample row');
+    if (!requester_name) bad('Requester name is required');
 
     const rec: ApprovalRequest = {
       id: crypto.randomUUID(),
@@ -304,7 +309,7 @@ export const approvalActions = {
       cost_center,
       needed_by,
       submitted_at,
-      requester_id: 'sample',
+      requester_id: null,
       requester_name,
       sample: true,
       status: 'pending',
