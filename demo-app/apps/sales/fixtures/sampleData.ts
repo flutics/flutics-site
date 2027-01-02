@@ -30,6 +30,8 @@ export const SAMPLE = {
       trade_name: 'Hotel Serra Azul',
       legal_name: 'Hotel Serra Azul Ltda',
       account_id: ACCOUNT_ID,
+      revision: 1,
+      payment_hold: true,
     },
     {
       id: 'a1000000-0000-4000-8000-000000000099',
@@ -43,6 +45,8 @@ export const SAMPLE = {
       trade_name: 'Studio Vereda',
       legal_name: 'Studio Arquitetura Vereda',
       account_id: 'c1000000-0000-4000-8000-000000000002',
+      revision: 1,
+      payment_hold: false,
     },
   ],
   orders_without_reservation: [

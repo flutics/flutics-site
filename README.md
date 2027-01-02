@@ -77,6 +77,7 @@ npm run dev:demo     # build, then serve on http://127.0.0.1:5174
 npm run build:demo   # site-output/demo
 npm run preview:demo # serve site-output/demo on http://127.0.0.1:4174
 npm --prefix demo-app test
+npm run test:e2e -- tests/smoke.spec.ts
 # Refresh shell + Business Suite apps (one command; clones not required if you pass checkouts):
 node demo-app/scripts/refresh-demo.mjs <flutics checkout> <flutics-apps checkout> [shell-ref] [apps-ref]
 ```
@@ -85,7 +86,7 @@ node demo-app/scripts/refresh-demo.mjs <flutics checkout> <flutics-apps checkout
 
 The demo build applies the same `formatDate` fix as [flutics#277](https://github.com/flutics/flutics/pull/277) to the vendored toolchain `@flutics/sdk` (`demo-app/scripts/build.mjs` writes `sdk.js` over `sdk-core.js`: `o.timeStyle ? toLocaleString : toLocaleDateString`). Until the vendored shell is rebuilt from a core commit that includes #277, the shell bundle can still call Intl with `timeStyle` in settings UI (for example invite expiry); refresh `demo-app/shell/` via `vendor-shell.mjs` after that lands — do not edit minified `shell/web` assets by hand.
 
-It is not a hosted Flutics server. There is no real session, SSO, row-level security, MCP, separate content domain, or file and webhook pipeline. Queries are JavaScript stand-ins backed by `fixture-store.json` (built from each app’s test fixtures). **Reset demo** restores the sample data.
+It is not a hosted Flutics server. There is no real session, SSO, row-level security, MCP, separate content domain, or file and webhook pipeline. Queries are JavaScript stand-ins backed by `fixture-store.json` (built from each app’s test fixtures). **Reset demo** restores the sample data. Playwright smoke tests open every Business Suite demo app at 1440×900 and 390×844.
 
 ## Copy rules
 

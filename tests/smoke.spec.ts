@@ -1,5 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { DOC_PAGES } from '../src/docs/nav';
+
+const DEMO_APP_SLUGS = Object.keys(
+  JSON.parse(readFileSync(new URL('../demo-app/apps/SOURCE.json', import.meta.url), 'utf8')).apps,
+);
+const DEMO_APP_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+] as const;
 
 const FORBIDDEN = /meadow|allan|brunstein|allanbr|app\.allanbr\.net/i;
 const DOC_ROUTES = DOC_PAGES.map((p) => p.path);
@@ -520,6 +529,42 @@ for (const viewport of VIEWPORTS) {
         expect(box?.height ?? 0).toBeGreaterThan(0);
       });
     }
+  });
+}
+
+for (const viewport of DEMO_APP_VIEWPORTS) {
+  test(`every demo app renders at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    await page.setViewportSize(viewport);
+
+    const assertSlug = async (slug: string) => {
+      errors.length = 0;
+      await page.goto(`/w/lumina/apps/${slug}`);
+      const frame = await demoFrame(page);
+      await expect.poll(() => frame.evaluate(() => document.body.innerText.trim().length), { message: slug, timeout: 20_000 }).toBeGreaterThan(40);
+      const text = await frame.locator('body').innerText();
+      expect(text, slug).not.toMatch(/This app crashed|\bundefined\b|\bNaN\b|Invalid Date/);
+      expect(errors, slug).toEqual([]);
+    };
+
+    for (const slug of DEMO_APP_SLUGS) await assertSlug(slug);
+
+    await page.goto('/w/lumina/apps/production');
+    const production = await demoFrame(page);
+    await expect(production.locator('body')).toContainText('Dobra');
+
+    await page.goto('/w/lumina/apps/sales/pedidos');
+    const sales = await demoFrame(page);
+    await expect(sales.locator('body')).toContainText('Awaiting payment');
+
+    await page.goto('/w/lumina/apps/shipping');
+    const shipping = await demoFrame(page);
+    await expect(shipping.locator('body')).toContainText(/4 volumes|4 vol\./);
   });
 }
 
